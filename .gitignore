@@ -29,3 +29,6 @@ $RECYCLE.BIN/
 # ===== 비밀 정보 (API 키 등) =====
 .env
 .env.*
+
+# ===== macOS 압축 해제 찌꺼기 =====
+__MACOSX/

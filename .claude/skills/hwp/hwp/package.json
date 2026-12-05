@@ -1,0 +1,9 @@
+{
+  "name": "hwp-skill",
+  "private": true,
+  "type": "module",
+  "description": "HWP(한글) 문서를 만들고 확인하는 스크립트 — rhwp(Rust+WASM) 사용",
+  "dependencies": {
+    "@rhwp/core": "0.9.1"
+  }
+}
