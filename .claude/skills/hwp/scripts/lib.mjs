@@ -193,7 +193,15 @@ export function printPdf(doc, outPdf) {
   if (pd.landscape && wmm < hmm) [wmm, hmm] = [hmm, wmm];
   const n = doc.pageCount();
   const pages = [];
-  for (let p = 0; p < n; p++) pages.push(`<div class="pg">${doc.renderPageSvg(p)}</div>`);
+  // 쪽마다 그린 SVG는 clipPath id(cell-clip-41 등)가 서로 겹친다. 한 HTML에 모으면 뒤쪽 SVG가 앞쪽의
+  // 잘라내기 영역을 가리켜 표 칸 글자가 잘리거나 사라지므로, 쪽 번호를 붙여 id를 쪽마다 다르게 만든다.
+  for (let p = 0; p < n; p++) {
+    const svg = doc.renderPageSvg(p)
+      .replace(/\bid="([^"]+)"/g, `id="p${p + 1}-$1"`)
+      .replace(/url\(#([^)]+)\)/g, `url(#p${p + 1}-$1)`)
+      .replace(/href="#([^"]+)"/g, `href="#p${p + 1}-$1"`);
+    pages.push(`<div class="pg">${svg}</div>`);
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hwp-pdf-'));
   const html = path.join(dir, 'print.html');
   fs.writeFileSync(html, `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fontCss()}
