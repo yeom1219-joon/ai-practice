@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>블랙박스 7초 | 2부작 특집극 공식 홈페이지</title>
+<meta name="description" content="출근만 아니었으면, 도왔을 텐데. 신호 대기 중 본 7초짜리 접촉사고가 15년 전 아버지의 죽음과 이어진다. 2부작 특집극 〈블랙박스 7초〉">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050607;
+    --bg-2: #0a0c0e;
+    --card: #0e1013;
+    --line: #1d2126;
+    --text: #d9d6d0;
+    --muted: #7c818a;
+    --rec: #d81e1e;
+    --rec-glow: rgba(216, 30, 30, 0.55);
+    --trench: #b39770;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --display: "Black Han Sans", "Noto Sans KR", sans-serif;
+    --serif: "Noto Serif KR", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.75;
+    word-break: keep-all;
+    overflow-x: hidden;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--rec); color: #fff; }
+
+  /* ---------- 화면 전체: 블랙박스 영상 질감(노이즈 + 주사선 + 비네팅) ---------- */
+  .fx {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  }
+  .fx.scan {
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+  .fx.grain {
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 0.6s steps(3) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    33% { transform: translate(-3%, 2%); }
+    66% { transform: translate(2%, -3%); }
+  }
+  .fx.vignette {
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+  }
+
+  /* ---------- 상단 메뉴 ---------- */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 5vw;
+    background: linear-gradient(to bottom, rgba(5, 6, 7, 0.95), rgba(5, 6, 7, 0));
+    transition: background 0.3s;
+  }
+  .nav.solid { background: rgba(5, 6, 7, 0.94); border-bottom: 1px solid var(--line); }
+  .nav .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 22px; letter-spacing: 1px; }
+  .nav .brand b { color: var(--rec); font-weight: 400; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--rec); box-shadow: 0 0 12px var(--rec-glow);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.15; } }
+  .nav ul { display: flex; gap: 28px; list-style: none; font-family: var(--mono); font-size: 13px; letter-spacing: 1px; color: var(--muted); }
+  .nav ul a { transition: color 0.2s; }
+  .nav ul a:hover { color: var(--rec); }
+
+  /* ---------- 메인 비주얼: 블랙박스 화면 ---------- */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(280px, 440px) 1fr;
+    gap: 6vw;
+    align-items: center;
+    padding: 150px 9vw 90px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0; z-index: -2;
+    background: url("images/00_메인포스터.png") center 30% / cover;
+    filter: blur(28px) grayscale(0.7) brightness(0.22) contrast(1.3);
+    transform: scale(1.15);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse at 22% 50%, rgba(216, 30, 30, 0.16), transparent 55%),
+      linear-gradient(to bottom, transparent 70%, var(--bg));
+  }
+  /* 블랙박스 뷰파인더 모서리 */
+  .hud { position: absolute; inset: 86px 4vw 34px; pointer-events: none; font-family: var(--mono); font-size: 12px; color: rgba(255, 255, 255, 0.55); letter-spacing: 1.5px; }
+  .hud i { position: absolute; width: 34px; height: 34px; border: 2px solid rgba(255, 255, 255, 0.35); }
+  .hud i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+  .hud i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+  .hud i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  .hud i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  .hud .tl { position: absolute; top: 12px; left: 50px; display: flex; align-items: center; gap: 10px; color: #fff; font-size: 14px; }
+  .hud .tr { position: absolute; top: 12px; right: 50px; }
+  .hud .bl { position: absolute; bottom: 10px; left: 50px; }
+  .hud .br { position: absolute; bottom: 10px; right: 50px; }
+
+  .poster {
+    position: relative;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 40px 90px rgba(0, 0, 0, 0.9), 0 0 70px rgba(216, 30, 30, 0.18);
+  }
+  .poster img { width: 100%; height: auto; filter: contrast(1.08) saturate(0.85); }
+  .poster::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(216, 30, 30, 0.0) 0%, rgba(216, 30, 30, 0.22) 50%, rgba(216, 30, 30, 0) 51%) 0 -100% / 100% 200% no-repeat;
+    animation: sweep 6s linear infinite;
+    mix-blend-mode: screen;
+  }
+  @keyframes sweep { to { background-position: 0 200%; } }
+
+  .hero-text .case {
+    display: inline-block;
+    font-family: var(--mono); font-size: 12px; letter-spacing: 3px;
+    color: var(--rec);
+    border: 1px solid var(--rec);
+    padding: 4px 12px; margin-bottom: 22px;
+  }
+  .hero-text h1 {
+    position: relative;
+    font-family: var(--display); font-weight: 400;
+    font-size: clamp(60px, 9vw, 128px);
+    line-height: 1; letter-spacing: 2px;
+    color: #ece9e3;
+    text-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+  }
+  .hero-text h1 b { color: var(--rec); font-weight: 400; text-shadow: 0 0 30px var(--rec-glow); }
+  /* 영상이 튀는 듯한 글리치 */
+  .glitch { position: relative; display: inline-block; }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute; left: 0; top: 0; width: 100%;
+    overflow: hidden; opacity: 0;
+  }
+  .glitch::before { color: var(--rec); animation: glitch-a 5s infinite steps(1); }
+  .glitch::after { color: #5fd3e6; animation: glitch-b 5s infinite steps(1); }
+  @keyframes glitch-a {
+    0%, 91%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
+    92% { opacity: 0.8; transform: translate(-6px, 2px); clip-path: inset(10% 0 55% 0); }
+    94% { opacity: 0.8; transform: translate(5px, -2px); clip-path: inset(60% 0 8% 0); }
+    96% { opacity: 0.8; transform: translate(-3px, 0); clip-path: inset(35% 0 40% 0); }
+  }
+  @keyframes glitch-b {
+    0%, 91%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
+    92% { opacity: 0.6; transform: translate(6px, -1px); clip-path: inset(62% 0 10% 0); }
+    94% { opacity: 0.6; transform: translate(-5px, 2px); clip-path: inset(12% 0 60% 0); }
+    96% { opacity: 0.6; transform: translate(3px, 1px); clip-path: inset(45% 0 30% 0); }
+  }
+  .hero-text .copy {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(20px, 2.1vw, 26px);
+    margin: 28px 0 8px;
+    color: #f1eee8;
+  }
+  .hero-text .sub { color: var(--muted); font-size: 15.5px; max-width: 520px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .meta span {
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: var(--mono); font-size: 12px; letter-spacing: 1px; color: #b9b6b0;
+  }
+  .scroll-hint {
+    position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 3px; color: var(--muted);
+    text-align: center;
+  }
+  .scroll-hint::after {
+    content: ""; display: block; width: 1px; height: 36px; margin: 10px auto 0;
+    background: linear-gradient(var(--rec), transparent);
+    animation: drip 1.8s ease-in-out infinite;
+  }
+  @keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+  /* ---------- 폴리스 라인 띠 ---------- */
+  .tape {
+    position: relative; z-index: 2;
+    background: var(--rec);
+    color: #0a0a0a;
+    font-family: var(--mono); font-weight: 600; font-size: 13px; letter-spacing: 3px;
+    white-space: nowrap; overflow: hidden;
+    padding: 9px 0;
+    transform: rotate(-1.2deg) scale(1.03);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  }
+  .tape span { display: inline-block; padding-left: 100%; animation: marquee 40s linear infinite; }
+  .tape.alt { transform: rotate(1deg) scale(1.03); background: #111; color: var(--rec); border-top: 1px solid var(--rec); border-bottom: 1px solid var(--rec); }
+  .tape.alt span { animation-direction: reverse; }
+  @keyframes marquee { to { transform: translateX(-100%); } }
+
+  /* ---------- 공통 섹션 ---------- */
+  section.block { position: relative; padding: 120px 9vw; }
+  section.block.alt { background: var(--bg-2); }
+  .label {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: 3px;
+    color: var(--rec); margin-bottom: 14px;
+  }
+  .label::before { content: ""; width: 28px; height: 1px; background: var(--rec); }
+  h2 {
+    font-family: var(--display); font-weight: 400;
+    font-size: clamp(34px, 4.4vw, 52px);
+    letter-spacing: 1px; margin-bottom: 48px;
+    color: #ece9e3;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; }
+
+  /* 스크롤 시 서서히 등장 */
+  .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s ease, transform 0.9s ease; }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  /* ---------- 로그라인: 사건 파일 ---------- */
+  .file {
+    position: relative;
+    max-width: 960px;
+    padding: 56px 56px 50px;
+    background: linear-gradient(160deg, #101215, #0a0b0d);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--rec);
+  }
+  .file .stamp {
+    position: absolute; top: 26px; right: 30px;
+    font-family: var(--mono); font-weight: 600; font-size: 13px; letter-spacing: 3px;
+    color: var(--rec); border: 2px solid var(--rec); padding: 4px 10px;
+    transform: rotate(6deg); opacity: 0.8;
+  }
+  .logline {
+    font-family: var(--serif); font-weight: 500;
+    font-size: clamp(20px, 2.4vw, 28px);
+    line-height: 1.95;
+    color: #e6e3dd;
+  }
+  .logline .hl { color: #fff; box-shadow: inset 0 -0.42em 0 rgba(216, 30, 30, 0.55); }
+  .logline em { font-style: normal; color: var(--rec); font-weight: 700; }
+  .file .ref { margin-top: 26px; font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+  /* ---------- 기획의도 ---------- */
+  .intent-lead {
+    font-family: var(--serif); font-size: clamp(18px, 1.8vw, 21px); color: #cfccc6;
+    max-width: 860px; margin-bottom: 52px;
+  }
+  .intent-lead strong { color: #fff; }
+  .intent { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .intent article {
+    position: relative;
+    background: var(--card);
+    padding: 40px 32px 38px;
+    transition: background 0.3s;
+  }
+  .intent article:hover { background: #13161a; }
+  .intent .num {
+    font-family: var(--mono); font-weight: 600; font-size: 56px; line-height: 1;
+    color: transparent; -webkit-text-stroke: 1px rgba(216, 30, 30, 0.7);
+  }
+  .intent h3 { font-size: 20px; margin: 18px 0 14px; color: #ece9e3; }
+  .intent p { color: #a9a6a0; font-size: 15px; }
+
+  /* ---------- 등장인물: 수사 파일 ---------- */
+  .cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .person {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    transition: transform 0.35s, border-color 0.35s, box-shadow 0.35s;
+  }
+  .person:hover { transform: translateY(-6px); border-color: rgba(216, 30, 30, 0.6); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(216, 30, 30, 0.15); }
+  .face-wrap { position: relative; overflow: hidden; }
+  /* 메인 포스터에서 인물 얼굴만 잘라 보여 줌 */
+  .face {
+    aspect-ratio: 1 / 1;
+    background-image: url("images/00_메인포스터.png");
+    background-repeat: no-repeat;
+    filter: grayscale(1) contrast(1.25) brightness(0.8);
+    transition: filter 0.6s;
+  }
+  .person:hover .face { filter: grayscale(0.15) contrast(1.1) brightness(0.95); }
+  .face.haru  { background-size: 256%; background-position: 55.6% 27%; }
+  .face.malsun{ background-size: 274%; background-position: 0% 21%; }
+  .face.nail  { background-size: 274%; background-position: 100% 15%; }
+  .face.cha   { background-size: 349%; background-position: 34% 8%; }
+  .face-wrap::after {
+    content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 18%;
+    background: linear-gradient(to bottom, transparent, rgba(216, 30, 30, 0.35), transparent);
+    opacity: 0;
+  }
+  .person:hover .face-wrap::after { opacity: 1; animation: scanline 1.4s linear infinite; }
+  @keyframes scanline { to { top: 110%; } }
+  .tag {
+    position: absolute; top: 12px; left: 12px; z-index: 1;
+    font-family: var(--mono); font-weight: 600; font-size: 11px; letter-spacing: 2px;
+    padding: 3px 8px;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid currentColor;
+  }
+  .tag.w { color: #e8e4dc; }
+  .tag.i { color: var(--trench); }
+  .tag.s, .tag.m { color: var(--rec); }
+  .person .body { padding: 22px 22px 26px; }
+  .person .role { font-size: 12.5px; color: var(--muted); letter-spacing: 0.5px; }
+  .person h3 { font-size: 22px; margin: 4px 0 2px; color: #ece9e3; }
+  .person h3 small { font-family: var(--mono); font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .person p { font-size: 14px; color: #a9a6a0; margin-top: 12px; }
+  .person .line {
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px dashed #2a2e34;
+    font-family: var(--serif); font-size: 15px; color: #e6e3dd;
+  }
+  .memorial {
+    margin-top: 28px;
+    display: flex; align-items: center; gap: 18px;
+    padding: 20px 26px;
+    background: #08090a;
+    border: 1px solid var(--line);
+    color: #a9a6a0; font-size: 15px;
+  }
+  .memorial strong { color: var(--text); white-space: nowrap; font-family: var(--serif); }
+  .memorial .ribbon { width: 4px; align-self: stretch; background: #3a3d42; flex-shrink: 0; }
+
+  /* ---------- 1화 줄거리 ---------- */
+  .ep-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+  .ep-head .ep { font-family: var(--mono); color: var(--rec); font-size: 14px; letter-spacing: 2px; }
+  .ep-head h3 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3.2vw, 38px); color: #ece9e3; }
+  .synopsis { font-size: 16.5px; color: #bebbb5; max-width: 900px; margin-bottom: 60px; }
+  .synopsis strong { color: #fff; box-shadow: inset 0 -0.35em 0 rgba(216, 30, 30, 0.5); font-weight: 700; }
+  .synopsis q { color: #fff; font-family: var(--serif); }
+  .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 24px; counter-reset: sc; }
+  .scene figure { position: relative; overflow: hidden; border: 1px solid var(--line); background: #000; }
+  .scene img {
+    width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    filter: grayscale(0.75) contrast(1.15) brightness(0.72);
+    transition: transform 0.6s, filter 0.6s;
+  }
+  .scene:hover img { transform: scale(1.05); filter: grayscale(0.1) contrast(1.05) brightness(0.95); }
+  .scene figure::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
+  }
+  .scene .tc {
+    position: absolute; top: 10px; left: 10px; z-index: 1;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 1px; color: #fff;
+    background: rgba(0, 0, 0, 0.65); padding: 3px 8px;
+  }
+  .scene .tc::before { content: "● REC  "; color: var(--rec); }
+  .scene .no {
+    position: absolute; bottom: 8px; right: 10px; z-index: 1;
+    font-family: var(--mono); font-size: 11px; color: rgba(255, 255, 255, 0.6);
+  }
+  .scene h4 { font-size: 16.5px; margin: 16px 0 4px; color: #ece9e3; }
+  .scene p { font-size: 14px; color: var(--muted); }
+  .scene.key figure { border-color: rgba(216, 30, 30, 0.7); box-shadow: 0 0 30px rgba(216, 30, 30, 0.2); }
+  .next {
+    margin-top: 64px; padding: 28px 32px;
+    background: #08090a; border: 1px solid var(--line); border-left: 4px solid var(--rec);
+    font-size: 15.5px; color: #bebbb5;
+  }
+  .next b { display: block; color: var(--rec); font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: 3px; margin-bottom: 6px; }
+  .next em { font-style: normal; font-family: var(--serif); font-weight: 700; color: #fff; }
+
+  /* ---------- 명대사 ---------- */
+  .quotes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .quote {
+    position: relative;
+    padding: 38px 34px 30px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    transition: border-color 0.3s;
+  }
+  .quote:hover { border-color: rgba(216, 30, 30, 0.5); }
+  .quote::before {
+    content: "“";
+    position: absolute; top: -6px; left: 22px;
+    font-family: var(--serif); font-size: 84px; line-height: 1;
+    color: var(--rec); text-shadow: 0 0 20px var(--rec-glow);
+  }
+  .quote blockquote { font-family: var(--serif); font-weight: 500; font-size: 18.5px; line-height: 1.85; color: #e6e3dd; }
+  .quote cite { display: block; margin-top: 16px; font-style: normal; font-family: var(--mono); font-size: 12px; letter-spacing: 1px; color: var(--muted); }
+  .quote cite b { color: var(--rec); font-family: "Noto Sans KR", sans-serif; font-weight: 700; font-size: 14px; margin-right: 6px; }
+  .quote.big {
+    grid-column: 1 / -1; text-align: center; padding: 70px 32px 56px;
+    background: radial-gradient(ellipse at center, rgba(216, 30, 30, 0.12), transparent 70%), #08090a;
+  }
+  .quote.big::before { left: 50%; transform: translateX(-50%); top: 4px; }
+  .quote.big blockquote { font-weight: 900; font-size: clamp(24px, 3.2vw, 38px); line-height: 1.6; color: #fff; }
+
+  /* ---------- 푸터 ---------- */
+  footer {
+    padding: 70px 9vw 70px;
+    border-top: 1px solid var(--line);
+    font-size: 13px; color: var(--muted);
+    text-align: center;
+  }
+  footer .brand { font-family: var(--display); font-size: 26px; color: var(--text); margin-bottom: 6px; }
+  footer .brand b { color: var(--rec); font-weight: 400; }
+  footer .rec-off { font-family: var(--mono); letter-spacing: 3px; font-size: 11px; color: #4b4f55; margin-bottom: 18px; }
+
+  /* ---------- 반응형 ---------- */
+  @media (max-width: 1020px) {
+    .cast { grid-template-columns: repeat(2, 1fr); }
+    .scenes { grid-template-columns: repeat(2, 1fr); }
+    .intent { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .nav ul { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 7vw 110px; text-align: center; }
+    .hero .poster { max-width: 340px; margin: 0 auto; }
+    .hero-text .sub { margin: 0 auto; }
+    .meta { justify-content: center; }
+    .hud { inset: 74px 3vw 20px; }
+    .hud .tr, .hud .bl { display: none; }
+    section.block { padding: 84px 6vw; }
+    .file { padding: 60px 24px 32px; }
+    .scenes, .quotes { grid-template-columns: 1fr; }
+    .memorial { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .memorial .ribbon { display: none; }
+  }
+  @media (max-width: 480px) {
+    .cast { grid-template-columns: 1fr; }
+  }
+  /* =========================================================
+     강조 문구 액션
+     ========================================================= */
+
+  /* 제목: 쾅 하고 내려앉기 + 빨간 7이 심장처럼 뛰기 */
+  .hero-text h1 { animation: slam 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) 0.2s both; }
+  @keyframes slam {
+    0%   { opacity: 0; transform: scale(1.4); filter: blur(14px); letter-spacing: 24px; }
+    55%  { opacity: 1; filter: blur(0); }
+    72%  { transform: scale(0.97); }
+    100% { transform: none; letter-spacing: 2px; }
+  }
+  .hero-text h1 b { display: inline-block; animation: heartbeat 1.6s ease-in-out 1.2s infinite; }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1);    text-shadow: 0 0 30px var(--rec-glow); }
+    14%      { transform: scale(1.1);  text-shadow: 0 0 60px var(--rec), 0 0 110px var(--rec-glow); }
+    28%      { transform: scale(1);    text-shadow: 0 0 30px var(--rec-glow); }
+    42%      { transform: scale(1.06); text-shadow: 0 0 50px var(--rec); }
+    60%      { transform: scale(1); }
+  }
+
+  /* 메인 카피: 타자 치듯 한 글자씩 + 다 치면 화면이 덜컥 */
+  .caret {
+    display: inline-block; width: 3px; height: 1em; margin-left: 4px;
+    background: var(--rec); vertical-align: -0.12em;
+    animation: blink 0.8s steps(1) infinite;
+  }
+  .copy.jolt { animation: jolt 0.45s linear; }
+  @keyframes jolt {
+    0%, 100% { transform: none; text-shadow: none; }
+    20% { transform: translateX(-5px) skewX(-6deg); text-shadow: 3px 0 var(--rec), -3px 0 #5fd3e6; }
+    40% { transform: translateX(5px); text-shadow: -3px 0 var(--rec), 3px 0 #5fd3e6; }
+    60% { transform: translateX(-2px) skewX(3deg); text-shadow: 2px 0 var(--rec), -2px 0 #5fd3e6; }
+    80% { transform: translateX(1px); }
+  }
+
+  /* 형광펜 긋기: 로그라인·줄거리·다음화 강조 */
+  .logline .hl, .synopsis strong, .next em {
+    box-shadow: none;
+    background: linear-gradient(rgba(216, 30, 30, 0.6), rgba(216, 30, 30, 0.6)) no-repeat 0 88% / 100% 0.42em;
+  }
+  .js .logline .hl, .js .synopsis strong, .js .next em {
+    background-size: 0% 0.42em;
+    transition: background-size 0.9s cubic-bezier(0.7, 0, 0.2, 1) 0.6s;
+  }
+  .js .file.in .hl, .js .synopsis.in strong, .js .next.in em { background-size: 100% 0.42em; }
+
+  /* 로그라인 마지막 문장: 고장 난 형광등처럼 깜빡이며 켜진 뒤 붉게 숨쉬기 */
+  .js .logline em { opacity: 0; }
+  .js .file.in .logline em { animation: flicker 1.3s linear 1.4s forwards, breathe 3s ease-in-out 2.8s infinite; }
+  @keyframes flicker {
+    0% { opacity: 0; } 8% { opacity: 1; } 11% { opacity: 0.1; } 19% { opacity: 1; }
+    23% { opacity: 0.2; } 38% { opacity: 1; } 42% { opacity: 0.35; } 100% { opacity: 1; }
+  }
+  @keyframes breathe {
+    0%, 100% { text-shadow: 0 0 0 transparent; }
+    50% { text-shadow: 0 0 18px var(--rec-glow), 0 0 2px var(--rec); }
+  }
+
+  /* EVIDENCE 도장: 쾅 찍히고 카드가 흔들림 */
+  .js .file .stamp { opacity: 0; }
+  .js .file.in .stamp { animation: stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 2.7s forwards; }
+  .js .file.in { animation: thud 0.35s ease 2.95s; }
+  @keyframes stamp {
+    0%   { opacity: 0; transform: rotate(-12deg) scale(3.2); }
+    60%  { opacity: 0.95; transform: rotate(9deg) scale(0.9); }
+    100% { opacity: 0.85; transform: rotate(6deg) scale(1); }
+  }
+  @keyframes thud {
+    0%, 100% { transform: none; }
+    30% { transform: translate(4px, 3px); }
+    60% { transform: translate(-3px, -1px); }
+  }
+
+  /* 대표 명대사: 단어가 흐릿한 화면에서 하나씩 떠오르고, 마지막 구절은 붉게 */
+  .js .quote.big .w {
+    display: inline-block;
+    opacity: 0; filter: blur(10px); transform: translateY(14px);
+    transition: opacity 0.6s, filter 0.6s, transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+    transition-delay: calc(var(--i) * 0.14s + 0.3s);
+  }
+  .js .quote.big.in .w { opacity: 1; filter: none; transform: none; }
+  .quote.big .punch { color: var(--rec); }
+  .js .quote.big .punch { color: #fff; transition: color 0.4s var(--d, 1.5s), text-shadow 0.4s var(--d, 1.5s); }
+  .js .quote.big.in .punch { color: var(--rec); text-shadow: 0 0 26px var(--rec-glow); }
+
+  /* 나머지 명대사: 따옴표가 툭 떨어지고 왼쪽 빨간 줄이 그어짐 */
+  .quote::after {
+    content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px;
+    background: var(--rec); transform-origin: top;
+  }
+  .quote.big::after { display: none; }
+  .js .quote::after { transform: scaleY(0); transition: transform 0.7s cubic-bezier(0.7, 0, 0.2, 1) 0.35s; }
+  .js .quote.in::after { transform: scaleY(1); }
+  .js .quote:not(.big)::before { opacity: 0; transform: translateY(-26px) scale(1.7); }
+  .js .quote:not(.big).in::before { opacity: 1; transform: none; transition: opacity 0.3s 0.25s, transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.25s; }
+
+  /* 인물 카드 대사: 마우스를 올리면 밑줄이 그어지며 하얗게 */
+  .person .line span {
+    background: linear-gradient(var(--rec), var(--rec)) no-repeat 0 100% / 0% 2px;
+    transition: background-size 0.5s cubic-bezier(0.7, 0, 0.2, 1), color 0.3s;
+  }
+  .person:hover .line span { background-size: 100% 2px; color: #fff; }
+
+  /* 다음 화 라벨: 녹화등처럼 깜빡 */
+  .next b::before { content: "● "; animation: blink 1s steps(1) infinite; }
+
+  /* 기획의도 숫자: 마우스를 올리면 빨갛게 차오름 */
+  .intent .num { transition: color 0.4s, text-shadow 0.4s; }
+  .intent article:hover .num { color: var(--rec); text-shadow: 0 0 24px var(--rec-glow); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+    .js .reveal { opacity: 1; transform: none; }
+    .js .logline em, .js .file .stamp { opacity: 1; }
+    .js .file .stamp { transform: rotate(6deg); }
+    .js .quote.big .w { opacity: 1; filter: none; transform: none; }
+    .js .quote::after { transform: none; }
+    .js .quote:not(.big)::before { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="fx scan" aria-hidden="true"></div>
+<div class="fx grain" aria-hidden="true"></div>
+<div class="fx vignette" aria-hidden="true"></div>
+
+<nav class="nav" id="nav">
+  <a class="brand" href="#top"><span class="dot"></span><span>블랙박스 <b>7</b>초</span></a>
+  <ul>
+    <li><a href="#logline">LOGLINE</a></li>
+    <li><a href="#intent">기획의도</a></li>
+    <li><a href="#cast">등장인물</a></li>
+    <li><a href="#ep1">1화</a></li>
+    <li><a href="#quotes">명대사</a></li>
+  </ul>
+</nav>
+
+<!-- 메인 포스터 -->
+<header class="hero" id="top">
+  <div class="hud" aria-hidden="true">
+    <i></i><i></i><i></i><i></i>
+    <span class="tl"><span class="dot"></span>REC <span id="timecode">07:42:13</span></span>
+    <span class="tr">CAM-F · 1080P</span>
+    <span class="bl">LAT 37.5704 · LNG 126.9921</span>
+    <span class="br">0 km/h · SIGNAL WAIT</span>
+  </div>
+
+  <div class="poster reveal">
+    <img src="images/00_메인포스터.png" alt="〈블랙박스 7초〉 메인 포스터. 운전대를 잡은 윤하루 뒤로 낡은 수첩을 든 봉말순, 흰 가운의 차경문, 목을 잡은 진나일이 서 있다." width="768" height="1024">
+  </div>
+  <div class="hero-text reveal">
+    <span class="case">CASE No. 0742 · 2부작 특집극</span>
+    <h1><span class="glitch" data-text="블랙박스">블랙박스</span><br><span class="glitch" data-text="7초"><b>7</b>초</span></h1>
+    <p class="copy" id="copy">출근만 아니었으면, 도왔을 텐데.</p>
+    <p class="sub">신호 대기 92초 중 단 7초. 그날 아침 블랙박스에 찍힌 것은 사고가 아니라, 15년 동안 묻혀 있던 진실이었다.</p>
+    <div class="meta">
+      <span>출근길 서스펜스</span>
+      <span>블랙코미디</span>
+      <span>휴먼 복수극</span>
+      <span>원작 · 일기.txt</span>
+    </div>
+  </div>
+  <div class="scroll-hint" aria-hidden="true">PLAY</div>
+</header>
+
+<div class="tape" aria-hidden="true"><span>POLICE LINE · DO NOT CROSS · 07:42:13 · 사고 현장 접근 금지 · POLICE LINE · DO NOT CROSS · 07:42:13 · 사고 현장 접근 금지 · POLICE LINE · DO NOT CROSS · 07:42:13 · 사고 현장 접근 금지 ·</span></div>
+
+<!-- 로그라인 -->
+<section class="block" id="logline">
+  <div class="wrap">
+    <p class="label">FILE 01 — LOGLINE</p>
+    <h2>로그라인</h2>
+    <div class="file reveal">
+      <span class="stamp">EVIDENCE</span>
+      <p class="logline">
+        5년 연속 지각 0회의 직장인이 신호 대기 중 본 <span class="hl">7초짜리 접촉사고.</span>
+        범퍼엔 흠집 하나 없는데, 한 남자가 목을 잡고 내린다.<br>
+        <em>그 7초는 15년 전 아버지의 죽음과 이어져 있었다.</em>
+      </p>
+      <p class="ref">REC 07:42:13 – 07:42:20 · 교차로 신호 대기 · 블랙박스 원본 영상</p>
+    </div>
+  </div>
+</section>
+
+<!-- 기획의도 -->
+<section class="block alt" id="intent">
+  <div class="wrap">
+    <p class="label">FILE 02 — PLANNING INTENT</p>
+    <h2>기획의도</h2>
+    <p class="intent-lead reveal">
+      <strong>“출근만 아니었으면.”</strong> 누구나 한 번쯤 해 본 말입니다.
+      바쁜 아침, 우리는 많은 것을 보고도 그냥 지나칩니다.
+      이 드라마는 그 ‘지나친 7초’를 다시 돌려 보는 한 사람의 이야기입니다.
+    </p>
+    <div class="intent reveal">
+      <article>
+        <span class="num">01</span>
+        <h3>매일 같은 시간, 같은 자리</h3>
+        <p>출근길은 가장 평범한 일상입니다. 하지만 매일 같은 시간에 같은 자리에 서 있는 사람만이 볼 수 있는 진실이 있습니다. 반복되는 일상이 곧 가장 정확한 증인이 되는 순간을 그립니다.</p>
+      </article>
+      <article>
+        <span class="num">02</span>
+        <h3>기록은 거짓말을 안 한다</h3>
+        <p>“블랙박스는 거짓말을 안 해. 거짓말은 사람이 하지.” 아버지가 남긴 낡은 블랙박스와 감정 노트, 딸이 정리한 엑셀 한 장. 세대를 건너 이어지는 ‘기록의 힘’이 15년 묵은 거짓을 무너뜨립니다.</p>
+      </article>
+      <article>
+        <span class="num">03</span>
+        <h3>방관자에서 목격자로</h3>
+        <p>영웅은 특별한 사람이 아닙니다. 지각하지 않는 회계팀 대리, 떡집 할머니, 길을 잃은 배우. 각자 잘하는 일 하나로 서로를 구하는 평범한 사람들의 이야기를 서스펜스와 웃음으로 전합니다.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 등장인물 -->
+<section class="block" id="cast">
+  <div class="wrap">
+    <p class="label">FILE 03 — CHARACTERS</p>
+    <h2>등장인물</h2>
+    <div class="cast">
+      <article class="person reveal">
+        <div class="face-wrap">
+          <span class="tag w">WITNESS</span>
+          <div class="face haru" role="img" aria-label="윤하루"></div>
+        </div>
+        <div class="body">
+          <span class="role">회계팀 대리 · 목격자</span>
+          <h3>윤하루 <small>31</small></h3>
+          <p>5년 연속 지각 0회. 낡은 흰색 경차에는 15년 전 돌아가신 아버지가 달아 준 구형 블랙박스가 아직 돌아간다. 입버릇은 “출근만 아니었으면…”.</p>
+          <p class="line"><span>“숫자는 거짓말을 안 해요. 사람이 하지.”</span></p>
+        </div>
+      </article>
+      <article class="person reveal">
+        <div class="face-wrap">
+          <span class="tag i">INSIDER</span>
+          <div class="face malsun" role="img" aria-label="봉말순"></div>
+        </div>
+        <div class="body">
+          <span class="role">떡집 할머니 · 사고 차량 운전자</span>
+          <h3>봉말순 <small>74</small></h3>
+          <p>은색 세단으로 사고를 낸 동네 ‘떡집 할머니’. 그 정체는 하루의 아버지와 한 팀이던 전직 교통사고 감정관. 그날의 사고는 실수가 아니었다.</p>
+          <p class="line"><span>“봐라, 봐.”</span></p>
+        </div>
+      </article>
+      <article class="person reveal">
+        <div class="face-wrap">
+          <span class="tag s">SUSPECT</span>
+          <div class="face nail" role="img" aria-label="진나일"></div>
+        </div>
+        <div class="body">
+          <span class="role">보험사기 조직 ‘목뼈파’ 에이스</span>
+          <h3>진나일 <small>29</small></h3>
+          <p>검은 SUV에서 목을 잡고 내린 남자. 꿈을 접은 뮤지컬 배우. 투석 중인 여동생의 병원비 때문에 조직에서 발을 빼지 못한다.</p>
+          <p class="line"><span>“목이… 목이 안 돌아가요…!”</span></p>
+        </div>
+      </article>
+      <article class="person reveal">
+        <div class="face-wrap">
+          <span class="tag m">MASTERMIND</span>
+          <div class="face cha" role="img" aria-label="차경문"></div>
+        </div>
+        <div class="body">
+          <span class="role">바른목 한의원 이사장</span>
+          <h3>차경문 <small>55</small></h3>
+          <p>보험사기 조직 ‘목뼈파’의 설계자. 15년 전, 조직을 파헤치던 감정관 윤도진에게 감정서 조작 누명을 씌운 장본인.</p>
+          <p class="line"><span>“출근하는 사람이 제일 무서운 거야.”</span></p>
+        </div>
+      </article>
+    </div>
+    <div class="memorial reveal">
+      <span class="ribbon"></span>
+      <strong>故 윤도진</strong>
+      <span>하루의 아버지이자 교통사고 감정관. 딸의 차에 블랙박스를 달아 주고 세상을 떠났다. 그의 죽음에는 아직 밝혀지지 않은 이름들이 있다.</span>
+    </div>
+  </div>
+</section>
+
+<div class="tape alt" aria-hidden="true"><span>▶ PLAYBACK · EPISODE 01 · 07시 42분의 7초 · 프레임 단위 재생 중 · ▶ PLAYBACK · EPISODE 01 · 07시 42분의 7초 · 프레임 단위 재생 중 · ▶ PLAYBACK · EPISODE 01 · 07시 42분의 7초 · 프레임 단위 재생 중 ·</span></div>
+
+<!-- 1화 줄거리 -->
+<section class="block alt" id="ep1">
+  <div class="wrap">
+    <p class="label">FILE 04 — EPISODE 01</p>
+    <h2>1화 줄거리</h2>
+    <div class="ep-head">
+      <span class="ep">EP.01</span>
+      <h3>07시 42분의 7초</h3>
+    </div>
+    <p class="synopsis reveal">
+      오전 7시 42분, 92초짜리 신호 대기. 회계팀 대리 윤하루는 옆 차로의 은색 세단이 검은 SUV에 ‘툭’ 닿는 순간을 목격한다.
+      흠집 하나 없는 범퍼, 그런데 목을 움켜쥐고 내리는 젊은 남자. 신호가 바뀌고, 하루는 “출근만 아니었으면” 하며 그 자리를 떠난다.
+      그날 밤, 블랙박스 영상을 한 프레임씩 넘기던 하루는 남자가 <strong>부딪히기 전부터 이미 목을 잡고 있었다</strong>는 사실을 발견한다.
+      그리고 초인종이 울린다. 떡 상자를 든 사고 차량의 할머니가 말한다. <q>내가 일부러 박은 거야.</q>
+    </p>
+
+    <div class="scenes">
+      <div class="scene reveal">
+        <figure>
+          <img src="images/1화_1_새벽아침.png" alt="알람이 울리기 직전 눈을 뜬 하루" loading="lazy">
+          <span class="tc">06:50:00</span><span class="no">SCENE 01</span>
+        </figure>
+        <h4>#1. 지각 없는 아침</h4>
+        <p>알람 3초 전 눈을 뜨는 하루. 머리맡엔 아버지의 사진.</p>
+      </div>
+      <div class="scene key reveal">
+        <figure>
+          <img src="images/1화_2_접촉사고.png" alt="신호 대기 중 옆 차로의 접촉사고를 바라보는 하루" loading="lazy">
+          <span class="tc">07:42:13</span><span class="no">SCENE 02</span>
+        </figure>
+        <h4>#2. 툭, 7초</h4>
+        <p>스르륵 미끄러진 은색 세단. 소리라기보다 ‘느낌’에 가까운 접촉.</p>
+      </div>
+      <div class="scene key reveal">
+        <figure>
+          <img src="images/1화_3_목잡는남자.png" alt="목을 움켜쥐고 SUV에서 내리는 진나일" loading="lazy">
+          <span class="tc">07:42:20</span><span class="no">SCENE 03</span>
+        </figure>
+        <h4>#3. 목을 잡은 남자</h4>
+        <p>“범퍼에 기스도 안 났는데…?” 그 순간 초록불, 그리고 경적.</p>
+      </div>
+      <div class="scene reveal">
+        <figure>
+          <img src="images/1화_4_떡집할머니방문.png" alt="떡 상자를 들고 하루의 집을 찾아온 봉말순" loading="lazy">
+          <span class="tc">22:10:41</span><span class="no">SCENE 04</span>
+        </figure>
+        <h4>#4. 떡집 할머니의 방문</h4>
+        <p>봉말순이 내민 낡은 수첩, 표지엔 ‘윤도진 감정 노트’.</p>
+      </div>
+      <div class="scene reveal">
+        <figure>
+          <img src="images/1화_5_한의원병실.png" alt="한의원 병실에서 진나일을 내려다보는 차경문" loading="lazy">
+          <span class="tc">22:10:41</span><span class="no">SCENE 05</span>
+        </figure>
+        <h4>#5. 바른목 한의원</h4>
+        <p>목 보호대를 찬 채 게임하는 나일. 차경문이 블랙박스 경차를 묻는다.</p>
+      </div>
+      <div class="scene key reveal">
+        <figure>
+          <img src="images/1화_6_다음날경고.png" alt="창문을 내리고 하루에게 경고하는 진나일" loading="lazy">
+          <span class="tc">D+1 07:42</span><span class="no">SCENE 06</span>
+        </figure>
+        <h4>#6. 5년 만의 첫 지각</h4>
+        <p>다음 날 같은 신호, 창문이 내려가고 나일의 경고. 하루는 출발하지 않는다.</p>
+      </div>
+    </div>
+
+    <p class="next reveal"><b>NEXT · EP.02</b><em>블랙박스는 거짓말을 안 해</em> — 3년, 같은 교차로, 같은 시간대, 같은 ‘목 부상’. 회계팀 대리의 엑셀이 숨겨진 숫자를 찾아낸다.</p>
+  </div>
+</section>
+
+<!-- 명대사 -->
+<section class="block" id="quotes">
+  <div class="wrap">
+    <p class="label">FILE 05 — BEST LINES</p>
+    <h2>명대사</h2>
+    <div class="quotes">
+      <figure class="quote big reveal">
+        <blockquote>블랙박스는 거짓말을 안 해.<br><span class="punch">거짓말은 사람이 하지.</span></blockquote>
+        <cite><b>윤도진</b> 하루의 아버지</cite>
+      </figure>
+      <figure class="quote reveal">
+        <blockquote>…출근만 아니었으면.</blockquote>
+        <cite><b>윤하루</b> EP.01 #3 교차로</cite>
+      </figure>
+      <figure class="quote reveal">
+        <blockquote>내가 일부러 박은 거야. 살짝. 딱 그놈들이 좋아할 만큼만. 15년을 기다렸거든.</blockquote>
+        <cite><b>봉말순</b> EP.01 #4 하루의 원룸</cite>
+      </figure>
+      <figure class="quote reveal">
+        <blockquote>출근하는 사람이 제일 무서운 거야. 매일 같은 시간에, 같은 데 서 있거든.</blockquote>
+        <cite><b>차경문</b> EP.01 #5 바른목 한의원</cite>
+      </figure>
+      <figure class="quote reveal">
+        <blockquote>누나, 그 영상 지워요. 출근길… 계속 무사하고 싶으면.</blockquote>
+        <cite><b>진나일</b> EP.01 #6 다음 날 교차로</cite>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p class="rec-off">■ STOP · RECORDING SAVED</p>
+  <p class="brand">블랙박스 <b>7</b>초</p>
+  <p>2부작 특집극 · 원작 일기.txt</p>
+  <p>이 페이지는 AI 활용 수업 실습으로 만든 가상의 드라마 홈페이지입니다. 등장인물과 사건은 모두 허구입니다.</p>
+</footer>
+
+<script>
+  document.documentElement.classList.add("js");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 메인 카피: 타자 치듯 한 글자씩 나타난 뒤 화면이 덜컥 흔들림
+  (function () {
+    var el = document.getElementById("copy");
+    if (reduce) return;
+    var text = el.textContent;
+    el.style.minHeight = el.offsetHeight + "px";
+    el.textContent = "";
+    var out = document.createElement("span");
+    var caret = document.createElement("span");
+    caret.className = "caret";
+    el.appendChild(out);
+    el.appendChild(caret);
+    var i = 0;
+    setTimeout(function type() {
+      out.textContent = text.slice(0, ++i);
+      if (i < text.length) {
+        // 쉼표 뒤에서는 한 박자 멈춤
+        setTimeout(type, text[i - 1] === "," ? 420 : 75);
+      } else {
+        el.classList.add("jolt");
+      }
+    }, 1200);
+  })();
+
+  // 대표 명대사: 단어마다 span으로 나눠 순서대로 떠오르게 함
+  (function () {
+    var bq = document.querySelector(".quote.big blockquote");
+    var n = 0;
+    function split(node, parent) {
+      node.textContent.split(/(\s+)/).forEach(function (part) {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { parent.appendChild(document.createTextNode(part)); return; }
+        var w = document.createElement("span");
+        w.className = "w";
+        w.style.setProperty("--i", n++);
+        w.textContent = part;
+        parent.appendChild(w);
+      });
+    }
+    Array.prototype.slice.call(bq.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        split(node, frag);
+        bq.replaceChild(frag, node);
+      } else if (node.classList && node.classList.contains("punch")) {
+        var text = node.textContent;
+        node.textContent = "";
+        split(document.createTextNode(text), node);
+        // 마지막 단어까지 다 떠오른 뒤 붉게 물듦
+        node.style.setProperty("--d", (n * 0.14 + 0.6) + "s");
+      }
+    });
+  })();
+
+  // REC 타임코드: 07:42:13 → 07:42:20 (7초)를 1/30초 프레임까지 반복 재생
+  (function () {
+    var el = document.getElementById("timecode");
+    if (reduce) return;
+    var start = Date.now();
+    setInterval(function () {
+      var t = ((Date.now() - start) / 1000) % 7;
+      var s = 13 + Math.floor(t);
+      var f = Math.floor((t % 1) * 30);
+      el.textContent = "07:42:" + s + ":" + (f < 10 ? "0" + f : f);
+    }, 1000 / 30);
+  })();
+
+  // 스크롤하면 메뉴 배경이 진해짐
+  var nav = document.getElementById("nav");
+  window.addEventListener("scroll", function () {
+    nav.classList.toggle("solid", window.scrollY > 60);
+  }, { passive: true });
+
+  // 화면에 들어온 요소를 서서히 보여 줌
+  var items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || reduce) {
+    items.forEach(function (el) { el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+</script>
+</body>
+</html>
