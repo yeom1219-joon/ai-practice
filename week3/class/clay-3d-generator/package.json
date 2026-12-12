@@ -1,0 +1,16 @@
+{
+  "name": "clay-3d-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "클레이미 — 사진을 클레이 3D 스타일로 바꿔주는 앱 (fal.ai)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
