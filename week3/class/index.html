@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week 3 실습</title>
+  <style>
+    body {
+      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      max-width: 720px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.7;
+      color: #fff;
+      background: #d32f2f;
+    }
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 0.2em;
+    }
+    .subtitle {
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 0;
+    }
+    h2 {
+      margin-top: 2em;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+      padding-bottom: 0.3em;
+    }
+    button {
+      margin-top: 1em;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #d32f2f;
+      background: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #ffe5e5;
+    }
+    footer {
+      margin-top: 4em;
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.7);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Week 3 실습 페이지</h1>
+    <p class="subtitle">HTML 기본 구조 익히기</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>소개</h2>
+      <p>
+        이 페이지는 3주차 실습을 위해 만든 간단한 HTML 문서입니다.
+        제목, 소제목, 본문 문단 같은 기본 요소들이 어떻게 화면에 나타나는지 확인할 수 있어요.
+      </p>
+    </section>
+
+    <section>
+      <h2>오늘 배운 것</h2>
+      <ul>
+        <li><code>&lt;h1&gt;</code> ~ <code>&lt;h6&gt;</code> : 제목 태그</li>
+        <li><code>&lt;p&gt;</code> : 본문 문단</li>
+        <li><code>&lt;ul&gt;</code>, <code>&lt;li&gt;</code> : 목록</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>마무리</h2>
+      <p>
+        다음 주에는 CSS로 디자인을 더 꾸며 보고, 이미지와 링크도 넣어 볼 예정입니다.
+      </p>
+      <button id="hello-btn">눌러 보세요</button>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Week 3 실습
+  </footer>
+
+  <script>
+    document.getElementById("hello-btn").addEventListener("click", function () {
+      alert("안녕하세요! 버튼을 눌렀어요 🎉");
+    });
+  </script>
+</body>
+</html>
