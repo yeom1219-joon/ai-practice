@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>블랙박스 7초 · 인터랙티브 포스터</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Noto+Sans+KR:wght@400;500;900&family=Noto+Serif+KR:wght@300;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { ink: '#d9d4c7', paper: '#ece7db', signal: '#f0563c', go: '#58b487', night: '#0a0c10' },
+          fontFamily: {
+            mono: ['"DM Mono"', 'Consolas', 'monospace'],
+            sans: ['"Noto Sans KR"', '"Malgun Gothic"', 'sans-serif'],
+            serif: ['"Noto Serif KR"', 'Batang', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { background: #050608; }
+    .poster { container-type: inline-size; width: min(94vw, calc(96vh * 2 / 3)); aspect-ratio: 2 / 3; }
+    .poster-bg { background: linear-gradient(180deg, #0d1116 0%, #0a0c10 62%, #07080a 100%); }
+    .tilt { transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out; }
+    .dashes {
+      background-image: linear-gradient(to bottom, currentColor 0, currentColor 72%, transparent 72%);
+      background-size: 100% calc(100% / 30);
+    }
+    .hot-glow { filter: drop-shadow(0 0 0.9cqw rgba(240, 86, 60, .75)); }
+    @keyframes jolt {
+      0% { transform: translate(0, 0); } 15% { transform: translate(.8cqw, .35cqw); }
+      35% { transform: translate(-.6cqw, -.25cqw); } 55% { transform: translate(.35cqw, .15cqw); }
+      75% { transform: translate(-.15cqw, 0); } 100% { transform: translate(0, 0); }
+    }
+    .jolt { animation: jolt .55s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(.8cqw); } to { opacity: 1; transform: none; } }
+    .rise { animation: rise .35s ease-out both; }
+    @keyframes blink { 0%, 62% { opacity: 1; } 63%, 100% { opacity: 0; } }
+    .blink { animation: blink 1s steps(1) infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .tilt { transform: none; } .jolt, .rise, .blink { animation: none; }
+    }
+    /* 홈페이지 갤러리에 넣을 때(?embed): 액자 크기에 꼭 맞춤 */
+    html.embed body { min-height: 0; overflow: hidden; }
+    html.embed .poster { width: 100vw; }
+    html.embed main { padding: 0; }
+    html.embed .tilt { transform: none; }
+  </style>
+  <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
+</head>
+<body class="min-h-screen flex items-center justify-center font-sans text-ink select-none overflow-x-hidden">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // ========================================
+    // 📦 Data
+    // ========================================
+    const WAIT = 92, HIT0 = 58, HIT1 = 65;
+    const NUDGE = [0, 1, 3, 5, 4, 2, 1];
+    const CLOCK_BASE = 7 * 3600 + 41 * 60 + 15; // 대기 0초 = 07:41:15
+
+    const CLUES = [
+      '은색 세단이 스르륵, 미끄러진다.',
+      '소리라기보다 ‘느낌’에 가까운 접촉.',
+      '검은 SUV에서 남자가 목을 잡고 내린다.',
+      '“범퍼에 기스도 안 났는데…?”',
+      '낡은 수첩 한 권. 표지엔 ‘윤도진 감정 노트’.',
+      '그 순간 초록불, 그리고 경적.',
+      '“…출근만 아니었으면.”',
+    ];
+
+    const CAST = [
+      { name: '윤하루', tag: '목격자', role: '지각 0회의 회계팀 대리',
+        desc: '5년 연속 지각 0회. 낡은 흰색 경차에는 15년 전 돌아가신 아버지가 달아 준 구형 블랙박스가 아직 돌아간다. 입버릇은 “출근만 아니었으면…”.' },
+      { name: '봉말순', tag: '가해 차량', role: '동네 떡집 할머니',
+        desc: '은색 세단으로 사고를 낸 떡집 할머니. 그 정체는 하루의 아버지와 한 팀이던 전직 교통사고 감정관. 그날의 사고는 실수가 아니었다.' },
+      { name: '진나일', tag: '피해 주장', role: '꿈을 접은 뮤지컬 배우',
+        desc: '검은 SUV에서 목을 잡고 내린 남자. 투석 중인 여동생의 병원비 때문에 조직에서 발을 빼지 못한다.' },
+      { name: '차경문', tag: '설계자', role: '보험사기 조직 ‘목뼈파’',
+        desc: '15년 전, 조직을 파헤치던 감정관 윤도진에게 감정서 조작 누명을 씌운 장본인.' },
+    ];
+
+    const clockText = (sec) => {
+      sec = Math.floor(sec);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${p(Math.floor(sec / 3600))}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}`;
+    };
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-signal text-night hover:bg-[#ff6a50]',
+        secondary: 'border border-ink/40 text-ink hover:border-ink hover:text-paper',
+        ghost: 'text-ink/70 hover:text-paper',
+      };
+      const sizes = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-6 py-3 text-base' };
+      return (
+        <button type="button" disabled={disabled} onClick={onClick}
+          className={`font-mono tracking-widest uppercase transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}>
+          {children}
+        </button>
+      );
+    }
+
+    function Badge({ tone = 'neutral', className = '', children }) {
+      const tones = {
+        neutral: 'border-ink/30 text-ink/70',
+        signal: 'border-signal text-signal',
+        go: 'border-go text-go',
+      };
+      return <span className={`inline-block border font-mono tracking-widest uppercase ${tones[tone]} ${className}`}>{children}</span>;
+    }
+
+    function Card({ className = '', children }) {
+      return <div className={`bg-[#0d1116] border border-ink/20 shadow-2xl ${className}`}>{children}</div>;
+    }
+
+    function Modal({ isOpen, onClose, title, children }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" onClick={onClose} role="presentation">
+          <Card className="w-full max-w-md p-6 sm:p-8 select-text" >
+            <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-4 mb-5">
+                <h2 className="font-sans font-black text-2xl sm:text-3xl text-paper tracking-tight">{title}</h2>
+                <Button variant="ghost" size="sm" onClick={onClose} aria-label="닫기" className="-mr-2">닫기 ✕</Button>
+              </div>
+              {children}
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Poster Components
+    // ========================================
+    function PosterHeader({ t, found }) {
+      return (
+        <div className="absolute left-[8cqw] right-[8cqw] top-[7.6cqw]">
+          <div className="flex items-center justify-between font-mono text-[1.25cqw] tracking-[0.16em]">
+            <div className="flex items-center gap-[1.4cqw] text-ink">
+              <span className="blink inline-block w-[1cqw] h-[1cqw] rounded-full bg-signal" aria-hidden="true"></span>
+              <span>REC&nbsp;&nbsp;{clockText(CLOCK_BASE + t)}</span>
+            </div>
+            <div className="flex items-center gap-[1.6cqw]">
+              <span className="text-ink/50 hidden sm:inline">CH.01 FRONT · 30 FPS</span>
+              <Badge tone={found === 7 ? 'go' : found > 0 ? 'signal' : 'neutral'} className="text-[1.3cqw] px-[1.1cqw] py-[0.4cqw]">
+                증거 {found}/7
+              </Badge>
+            </div>
+          </div>
+          <div className="mt-[2.2cqw] h-px bg-ink/20"></div>
+        </div>
+      );
+    }
+
+    function FrameField({ t, onScrub, joltKey, children }) {
+      const ref = useRef(null);
+      const dragging = useRef(false);
+
+      const fromEvent = useCallback((e) => {
+        const r = ref.current.getBoundingClientRect();
+        onScrub(clamp((e.clientX - r.left) / r.width, 0, 1) * WAIT);
+        ref.current.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        ref.current.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+      }, [onScrub]);
+
+      const columns = useMemo(() => Array.from({ length: WAIT }, (_, i) => i), []);
+
+      return (
+        <div
+          ref={ref}
+          role="slider" tabIndex={0}
+          aria-label="신호 대기 92초 탐색" aria-valuemin={0} aria-valuemax={WAIT} aria-valuenow={Math.floor(t)}
+          aria-valuetext={`${clockText(CLOCK_BASE + t)}, 대기 ${Math.floor(t)}초`}
+          className="absolute left-[8cqw] right-[8cqw] top-[19.6cqw] h-[72cqw] cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ink/40"
+          onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); fromEvent(e); }}
+          onPointerMove={(e) => {
+            if (dragging.current) fromEvent(e);
+            else {
+              const r = ref.current.getBoundingClientRect();
+              ref.current.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+              ref.current.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+            }
+          }}
+          onPointerUp={() => { dragging.current = false; }}
+          onPointerCancel={() => { dragging.current = false; }}
+        >
+          <div key={joltKey} className={`absolute inset-0 flex ${joltKey ? 'jolt' : ''}`}>
+            {columns.map((i) => {
+              const hot = i >= HIT0 && i < HIT1, last = i === WAIT - 1;
+              const passed = i < Math.floor(t), current = i === Math.floor(t) && t < WAIT;
+              const color = hot ? '#f0563c' : last ? '#58b487' : '#d9d4c7';
+              const dist = Math.abs(i - (HIT0 + 3.5)) / 46;
+              const base = 0.1 + 0.26 * Math.exp(-dist * dist * 2.6);
+              const opacity = hot ? (passed || current ? 1 : 0.42) : last ? (t >= WAIT - 1 ? 1 : 0.5) : current ? 1 : passed ? base + 0.42 : base;
+              return (
+                <div key={i} className="flex-1 flex justify-center">
+                  <div
+                    className={`dashes w-[26%] h-full ${hot && (passed || current) ? 'hot-glow' : ''}`}
+                    style={{ color, opacity, transform: hot ? `translateY(${NUDGE[i - HIT0] * 0.1}cqw)` : undefined }}
+                  ></div>
+                </div>
+              );
+            })}
+          </div>
+          {/* 손전등 */}
+          <div className="absolute inset-0 pointer-events-none"
+            style={{ background: 'radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(236,231,219,.11), transparent 26%)' }}></div>
+          {/* 재생 헤드 */}
+          <div className="absolute -top-[1.2cqw] -bottom-[1.2cqw] w-px bg-paper pointer-events-none" style={{ left: `${(t / WAIT) * 100}%` }}></div>
+          {children}
+        </div>
+      );
+    }
+
+    function ClueOverlay({ t, found }) {
+      const inside = t >= HIT0 && t < HIT1;
+      const idx = clamp(Math.floor(t - HIT0), 0, 6);
+      if (inside) {
+        return (
+          <div className="absolute left-[3cqw] top-[5cqw] w-[48cqw] pointer-events-none">
+            <div key={idx} className="rise bg-night/85 border-l border-signal pl-[2.4cqw] pr-[2cqw] py-[2.2cqw]">
+              <div className="font-mono text-signal text-[1.15cqw] tracking-[0.18em]">{clockText(CLOCK_BASE + HIT0 + idx)} · FRAME {String(idx + 1).padStart(2, '0')} / 07</div>
+              <div className="font-sans font-black text-signal text-[9cqw] leading-none mt-[1.2cqw] tracking-tight">+{idx + 1}<span className="text-[3cqw] font-medium ml-[0.6cqw]">초</span></div>
+              <p className="font-serif font-light text-paper text-[2.6cqw] leading-snug mt-[1.6cqw] tracking-wide">{CLUES[idx]}</p>
+            </div>
+          </div>
+        );
+      }
+      if (found === 0) {
+        return (
+          <div className="absolute left-[3cqw] bottom-[4cqw] pointer-events-none font-mono text-[1.35cqw] tracking-[0.14em] text-ink/70 bg-night/70 px-[1.4cqw] py-[0.9cqw]">
+            ← 드래그해서 07:42:13을 찾으세요 →
+          </div>
+        );
+      }
+      return null;
+    }
+
+    function TimelineLabels({ t }) {
+      const stop = t < WAIT - 0.5;
+      return (
+        <div className="absolute left-[8cqw] right-[8cqw] top-[94.4cqw] flex items-center justify-between font-mono text-[1.05cqw] tracking-[0.16em]">
+          <span className="text-ink/55">SIGNAL WAIT {String(Math.floor(t)).padStart(2, '0')} / 92 SEC</span>
+          <span className="text-signal">07:42:13 — 07:42:20</span>
+          <span className={stop ? 'text-signal' : 'text-go'}>{stop ? 'STOP' : 'GO'}</span>
+        </div>
+      );
+    }
+
+    function TitleBlock({ joltKey }) {
+      return (
+        <div className="absolute left-[8cqw] right-[8cqw] top-[103cqw]" style={{ transform: 'translateZ(40px)' }}>
+          <p className="font-serif font-light text-[2.9cqw] tracking-[0.14em] text-[#e4dfd3]">출근만 아니었으면, 도왔을 텐데.</p>
+          <h1 key={joltKey} className={`font-sans font-black text-paper text-[14.4cqw] leading-[1.05] tracking-[-0.035em] -ml-[0.8cqw] mt-[1.4cqw] whitespace-nowrap ${joltKey ? 'jolt' : ''}`}>
+            블랙박스 <span className="text-signal">7</span>초
+          </h1>
+        </div>
+      );
+    }
+
+    function CastRow({ onOpen }) {
+      return (
+        <div className="absolute left-[8cqw] right-[8cqw] top-[127.6cqw] flex items-center gap-[1.4cqw] flex-wrap">
+          <span className="font-mono text-[1.05cqw] tracking-[0.18em] text-ink/45 mr-[0.6cqw]">FILE</span>
+          {CAST.map((c) => (
+            <button key={c.name} type="button" onClick={() => onOpen(c)}
+              className="font-sans font-medium text-[1.55cqw] tracking-[0.2em] text-ink/80 border border-ink/25 px-[1.6cqw] py-[0.8cqw] hover:border-signal hover:text-paper transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-signal">
+              {c.name}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    function PosterFooter({ playing, onToggle, found, onVerdict }) {
+      return (
+        <div className="absolute left-[8cqw] right-[8cqw] top-[135.6cqw]">
+          <div className="h-px bg-ink/20"></div>
+          <div className="mt-[2.2cqw] flex items-center justify-between">
+            <span className="font-sans font-medium text-[1.45cqw] tracking-[0.46em] text-ink">2부작 특집극</span>
+            <div className="flex items-center gap-[1.2cqw]">
+              {found === 7 && (
+                <button type="button" onClick={onVerdict}
+                  className="rise font-mono text-[1.35cqw] tracking-[0.14em] bg-signal text-night px-[1.6cqw] py-[0.8cqw] hover:bg-[#ff6a50] focus:outline-none focus-visible:ring-1 focus-visible:ring-paper">
+                  ■ 원본 영상 열기
+                </button>
+              )}
+              <button type="button" onClick={onToggle} aria-pressed={playing}
+                className="font-mono text-[1.35cqw] tracking-[0.14em] border border-ink/35 text-ink px-[1.6cqw] py-[0.8cqw] hover:border-ink hover:text-paper transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-signal">
+                {playing ? '❚❚ 일시정지' : '▶ 재생'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📄 Poster (state + interaction logic)
+    // ========================================
+    function Poster() {
+      const initial = (() => {
+        const m = /t=([\d.]+)/.exec(window.location.hash);
+        return m ? clamp(parseFloat(m[1]), 0, WAIT) : 0;
+      })();
+      const [t, setT] = useState(initial);
+      const [playing, setPlaying] = useState(initial === 0);
+      const [seen, setSeen] = useState(() => new Set());
+      const [joltKey, setJoltKey] = useState(0);
+      const [person, setPerson] = useState(null);
+      const [verdict, setVerdict] = useState(false);
+      const tiltRef = useRef(null);
+      const prevT = useRef(initial);
+
+      // 재생: 대기는 빨리 감기, 7초 구간만 실제 속도
+      useEffect(() => {
+        if (!playing) return;
+        let raf, last = performance.now();
+        const tick = (now) => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          setT((cur) => {
+            const rate = cur >= HIT0 - 0.5 && cur < HIT1 ? 1 : 12;
+            const next = cur + dt * rate;
+            return next >= WAIT + 6 ? 0 : next;
+          });
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+      }, [playing]);
+
+      const shown = Math.min(t, WAIT);
+
+      // 7초 구간 진입 시 충격, 본 프레임 기록
+      useEffect(() => {
+        const prev = prevT.current; prevT.current = shown;
+        if ((prev < HIT0 && shown >= HIT0 && shown < HIT1) || (prev >= HIT1 && shown < HIT1 && shown >= HIT0)) setJoltKey((k) => k + 1);
+        if (shown >= HIT0 && shown < HIT1) {
+          const idx = Math.floor(shown - HIT0);
+          setSeen((s) => (s.has(idx) ? s : new Set(s).add(idx)));
+        }
+      }, [shown]);
+
+      const scrub = useCallback((v) => { setPlaying(false); setT(v); }, []);
+
+      // 키보드: ←/→ 1초, Shift 10초, Space 재생
+      useEffect(() => {
+        const onKey = (e) => {
+          if (person || verdict) return;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            const step = (e.shiftKey ? 10 : 1) * (e.key === 'ArrowLeft' ? -1 : 1);
+            setPlaying(false);
+            setT((cur) => clamp(Math.floor(Math.min(cur, WAIT)) + step, 0, WAIT));
+          } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            setPlaying((p) => !p);
+          }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [person, verdict]);
+
+      // 포인터를 따라 기우는 포스터
+      useEffect(() => {
+        const onMove = (e) => {
+          if (!tiltRef.current) return;
+          const x = e.clientX / window.innerWidth - 0.5, y = e.clientY / window.innerHeight - 0.5;
+          tiltRef.current.style.setProperty('--ry', `${(x * 5).toFixed(2)}deg`);
+          tiltRef.current.style.setProperty('--rx', `${(-y * 4).toFixed(2)}deg`);
+        };
+        window.addEventListener('pointermove', onMove);
+        return () => window.removeEventListener('pointermove', onMove);
+      }, []);
+
+      const inside = shown >= HIT0 && shown < HIT1;
+
+      return (
+        <main className="py-[2vh]">
+          <div ref={tiltRef} className="tilt">
+            <div className="poster poster-bg relative overflow-hidden shadow-[0_40px_120px_rgba(0,0,0,.8)]">
+              <div className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+                style={{ opacity: inside ? 1 : 0, background: 'radial-gradient(ellipse at 66% 38%, rgba(240,86,60,.20), transparent 62%)' }}></div>
+              <PosterHeader t={shown} found={seen.size} />
+              <FrameField t={shown} onScrub={scrub} joltKey={joltKey}>
+                <ClueOverlay t={shown} found={seen.size} />
+              </FrameField>
+              <TimelineLabels t={shown} />
+              <TitleBlock joltKey={joltKey} />
+              <CastRow onOpen={setPerson} />
+              <PosterFooter playing={playing} onToggle={() => setPlaying((p) => !p)} found={seen.size} onVerdict={() => setVerdict(true)} />
+            </div>
+          </div>
+
+          <Modal isOpen={!!person} onClose={() => setPerson(null)} title={person ? person.name : ''}>
+            {person && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Badge tone="signal" className="text-[11px] px-2 py-1">{person.tag}</Badge>
+                  <span className="font-mono text-xs tracking-widest text-ink/60">{person.role}</span>
+                </div>
+                <p className="font-serif font-light text-base leading-relaxed text-ink">{person.desc}</p>
+              </div>
+            )}
+          </Modal>
+
+          <Modal isOpen={verdict} onClose={() => setVerdict(false)} title="■ RECORDING SAVED">
+            <p className="font-serif text-xl leading-relaxed text-paper">“블랙박스는 거짓말을 안 해.<br />거짓말은 사람이 하지.”</p>
+            <p className="font-mono text-xs tracking-widest text-ink/60 mt-5">07:42:13 — 07:42:20 · 프레임 7 / 7 확보</p>
+            <p className="font-serif font-light text-sm leading-relaxed text-ink/80 mt-3">신호 대기 92초 중 단 7초. 그날 아침 블랙박스에 찍힌 것은 사고가 아니라, 15년 동안 묻혀 있던 진실이었다.</p>
+            <div className="mt-6 flex justify-end">
+              <Button variant="secondary" size="sm" onClick={() => setVerdict(false)}>닫기</Button>
+            </div>
+          </Modal>
+        </main>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      return <Poster />;
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

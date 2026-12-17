@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>블랙박스 7초 · 무빙 포스터</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&family=Noto+Sans+KR:wght@500;900&family=Noto+Serif+KR:wght@300&family=DM+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: min(1000px, calc((100vh - 40px) * 2 / 3));
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+    </style>
+    <style>
+        /* 홈페이지 갤러리에 넣을 때(?embed): 사이드바 없이 포스터만 */
+        html.embed, html.embed body { background: #07080a; overflow: hidden; }
+        html.embed .sidebar { display: none; }
+        html.embed .container { padding: 0; min-height: 0; }
+        html.embed .canvas-area { padding: 0 !important; }
+        html.embed #canvas-container { max-width: none; border-radius: 0; box-shadow: none; background: #07080a; }
+    </style>
+    <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>블랙박스 7초</h1>
+            <div class="subtitle">무빙 포스터 · 신호 대기 92초를 계산하는 생성 알고리즘</div>
+
+            <!-- Seed Section -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="742" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+
+                <div class="control-group">
+                    <label>교통량 (차선당 차량 수)</label>
+                    <div class="slider-container">
+                        <input type="range" id="density" min="3" max="14" step="1" value="9" oninput="updateParam('density', this.value)">
+                        <span class="value-display" id="density-value">9</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>주행 속도</label>
+                    <div class="slider-container">
+                        <input type="range" id="flowSpeed" min="0.4" max="2.0" step="0.1" value="1" oninput="updateParam('flowSpeed', this.value)">
+                        <span class="value-display" id="flowSpeed-value">1</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>빛 잔상 길이</label>
+                    <div class="slider-container">
+                        <input type="range" id="trail" min="2" max="16" step="1" value="10" oninput="updateParam('trail', this.value)">
+                        <span class="value-display" id="trail-value">10</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>빛 번짐 크기</label>
+                    <div class="slider-container">
+                        <input type="range" id="glow" min="0.5" max="2.0" step="0.1" value="1" oninput="updateParam('glow', this.value)">
+                        <span class="value-display" id="glow-value">1</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>7초 구간 슬로모션</label>
+                    <div class="slider-container">
+                        <input type="range" id="slowmo" min="0.1" max="1.0" step="0.05" value="0.3" oninput="updateParam('slowmo', this.value)">
+                        <span class="value-display" id="slowmo-value">0.3</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>접촉 충격 세기</label>
+                    <div class="slider-container">
+                        <input type="range" id="jolt" min="0" max="12" step="1" value="5" oninput="updateParam('jolt', this.value)">
+                        <span class="value-display" id="jolt-value">5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section -->
+            <div class="control-section">
+                <h3>Colors</h3>
+                <div class="color-group">
+                    <label>정지 신호 · 후미등</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color1" value="#f0563c" onchange="updateColor('color1', this.value)">
+                        <span class="color-value" id="color1-value">#f0563c</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>전조등</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color2" value="#ece7db" onchange="updateColor('color2', this.value)">
+                        <span class="color-value" id="color2-value">#ece7db</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>출발 신호</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color3" value="#58b487" onchange="updateColor('color3', this.value)">
+                        <span class="color-value" id="color3-value">#58b487</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button" onclick="initializeSystem()">Regenerate</button>
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+                <div class="button-row" style="margin-top:8px">
+                    <button class="button secondary" onclick="jumpToMoment()">7초 구간으로</button>
+                    <button class="button tertiary" onclick="saveCanvas('blackbox-7sec', 'png')">Download PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Initializing generative art...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════════════
+        // PARAMETERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        let params = {
+            seed: 742,
+            density: 9,
+            flowSpeed: 1,
+            trail: 10,
+            glow: 1,
+            slowmo: 0.3,
+            jolt: 5,
+            colorPalette: ['#f0563c', '#ece7db', '#58b487']
+        };
+
+        let defaultParams = {...params, colorPalette: [...params.colorPalette]};
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // 신호 대기 (Held Signal) — 교차로 추종 모델
+        // ═══════════════════════════════════════════════════════════════════════
+
+        const CW = 800, CH = 1200;          // poster
+        const GX = 60, GY = 150, GW = 680, GH = 600;   // dashcam frame
+        const FAR = 18, KP = 0.42, RW = 300; // road depth, perspective, half width
+        const STOP_OWN = 2.7, STOP_ONC = 5.5;
+        const WAIT = 92, HIT0 = 58, HIT1 = 65; // 07:42:13 – 07:42:20
+        const GO_SECONDS = 5;
+        const DT = 1 / 60;
+        const INK = [217, 212, 199];
+
+        let g;                 // light accumulation layer
+        let lanes = [], windows = [];
+        let vx, vy;
+        let phase, goT, waitT, bumpT, frameN;
+
+        function setup() {
+            let canvas = createCanvas(CW, CH);
+            canvas.parent('canvas-container');
+            g = createGraphics(GW, GH);
+            if (document.fonts && document.fonts.load) {
+                document.fonts.load('900 100px "Noto Sans KR"', '블랙박스 7초');
+                document.fonts.load('300 24px "Noto Serif KR"', '출근만 아니었으면, 도왔을 텐데.');
+                document.fonts.load('500 14px "Noto Sans KR"', '2부작 특집극');
+                document.fonts.load('400 12px "DM Mono"', 'REC 0123456789');
+            }
+            initializeSystem();
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function initializeSystem() {
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+
+            vx = GW / 2 + random(-70, 70);
+            vy = 128 + random(-10, 10);
+
+            lanes = [];
+            const n = params.density;
+            const wob = () => random(1000);
+            // 우리 방향 (후미등)
+            for (const u of [0.2, 0.5, 0.8]) {
+                lanes.push({kind: 'own', u: u + random(-0.03, 0.03), stop: STOP_OWN, start: -0.6, end: FAR, gap: 0.62, v0: 3.1, wob: wob(), cars: []});
+            }
+            // 마주 오는 방향 (전조등)
+            for (const u of [-0.2, -0.5, -0.8]) {
+                lanes.push({kind: 'onc', u: u + random(-0.03, 0.03), stop: FAR - STOP_ONC, start: 0, end: FAR + 0.7, gap: 0.7, v0: 3.3, wob: wob(), cars: []});
+            }
+            // 가로지르는 방향
+            for (const [d, dir] of [[3.35, 1], [3.75, 1], [4.3, -1], [4.7, -1]]) {
+                lanes.push({kind: 'cross', d, dir, stop: -1.35, start: -4.2, end: 4.2, gap: 0.5, v0: 2.9, wob: wob(), cars: []});
+            }
+            for (const L of lanes) {
+                const span = L.end - L.start;
+                for (let i = 0; i < n; i++) {
+                    L.cars.push({
+                        p: L.end - (i + random(0.15, 0.85)) * span / n,
+                        v: L.v0, vf: random(0.82, 1.12), size: random(0.85, 1.2), brake: 0
+                    });
+                }
+            }
+
+            // 지평선 위의 창문 불빛
+            windows = [];
+            let x = -10;
+            while (x < GW) {
+                const w = random(16, 46), h = random(18, 96);
+                if (Math.abs(x + w / 2 - vx) > 34) {
+                    for (let wx = x + 3; wx < x + w - 3; wx += 5) {
+                        for (let wy = vy - h; wy < vy - 6; wy += 6) {
+                            if (random() < 0.3) windows.push({x: wx, y: wy, a: random(0.08, 0.34), ph: random(TWO_PI)});
+                        }
+                    }
+                }
+                x += w + random(2, 14);
+            }
+
+            phase = 'go'; goT = 0; waitT = 0; bumpT = 99; frameN = 0;
+            g.background(0);
+            // 흐름이 자리 잡도록 미리 돌린다
+            for (let i = 0; i < 240; i++) stepTraffic(DT, false, true);
+        }
+
+        function smooth01(a, b, x) {
+            const t = constrain((x - a) / (b - a), 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
+        function stepTraffic(dt, ownRed, crossRed) {
+            for (const L of lanes) {
+                const red = L.kind === 'cross' ? crossRed : ownRed;
+                const cars = L.cars;
+                for (let i = 0; i < cars.length; i++) {
+                    const c = cars[i];
+                    let lim = i > 0 ? cars[i - 1].p - L.gap : Infinity;
+                    if (red && c.p <= L.stop + 0.02) lim = Math.min(lim, L.stop);
+                    const vt = Math.min(L.v0 * c.vf * params.flowSpeed, Math.max(0, (lim - c.p) * 2.5));
+                    const braking = (vt < c.v - 0.04 || vt < 0.06) ? 1 : 0;
+                    c.brake += (braking - c.brake) * Math.min(1, dt * 7);
+                    c.v += (vt - c.v) * Math.min(1, dt * 4);
+                    c.p += c.v * dt;
+                }
+                while (cars.length && cars[0].p > L.end) {
+                    const c = cars.shift();
+                    const tail = cars.length ? cars[cars.length - 1].p : L.start;
+                    c.p = Math.min(L.start, tail - L.gap) - random(0.1, 2.4);
+                    c.v = L.v0; c.brake = 0; c.vf = random(0.82, 1.12);
+                    cars.push(c);
+                }
+            }
+        }
+
+        function proj(u, d) {
+            const s = 1 / (1 + d * KP);
+            return {x: vx + u * RW * s, y: vy + (GH - vy) * s, s};
+        }
+
+        function hexRgb(h) {
+            return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)];
+        }
+        const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+        function lamp(ctx, x, y, r, c, a) {
+            if (a <= 0.01 || r <= 0.05) return;
+            ctx.fillStyle = rgba(c, a * 0.16);
+            ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = rgba(c, a);
+            ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+        }
+
+        function drawLights(t) {
+            const RED = hexRgb(params.colorPalette[0]), HEAD = hexRgb(params.colorPalette[1]);
+            const ctx = g.drawingContext;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = `rgba(0,0,0,${(1.15 / (params.trail + 1)).toFixed(3)})`;
+            ctx.fillRect(0, 0, GW, GH);
+            ctx.globalCompositeOperation = 'lighter';
+            const gl = params.glow;
+            for (const L of lanes) {
+                for (const c of L.cars) {
+                    if (L.kind === 'cross') {
+                        const u = L.dir * c.p;
+                        const sway = (noise(L.wob, c.p * 0.4) - 0.5) * 0.08;
+                        const a = proj(u + L.dir * 0.11, L.d + sway), b = proj(u - L.dir * 0.11, L.d + sway);
+                        const r = 3.6 * a.s * c.size * gl;
+                        lamp(ctx, a.x, a.y - 3 * a.s, r, HEAD, 0.85);
+                        lamp(ctx, b.x, b.y - 3 * b.s, r * 0.9, RED, 0.8);
+                    } else {
+                        const d = L.kind === 'own' ? c.p : FAR - c.p;
+                        if (d < -0.75) continue;
+                        const u = L.u + (noise(L.wob, d * 0.25, t * 0.05) - 0.5) * 0.07;
+                        const P = proj(u, d);
+                        const fade = constrain((P.s - 0.115) * 9, 0, 1);
+                        const off = 0.075 * RW * P.s;
+                        const y = P.y - 9 * P.s;
+                        if (L.kind === 'own') {
+                            const r = (3.4 + 2.4 * c.brake) * P.s * c.size * gl;
+                            const a = (0.5 + 0.5 * c.brake) * fade;
+                            lamp(ctx, P.x - off, y, r, RED, a);
+                            lamp(ctx, P.x + off, y, r, RED, a);
+                        } else {
+                            const r = 4.2 * P.s * c.size * gl;
+                            lamp(ctx, P.x - off, y, r, HEAD, 0.9 * fade);
+                            lamp(ctx, P.x + off, y, r, HEAD, 0.9 * fade);
+                        }
+                    }
+                }
+            }
+        }
+
+        function roadLine(ctx, u0, d0, u1, d1) {
+            const a = proj(u0, d0), b = proj(u1, d1);
+            ctx.beginPath(); ctx.moveTo(GX + a.x, GY + a.y); ctx.lineTo(GX + b.x, GY + b.y); ctx.stroke();
+        }
+
+        function setFont(ctx, weight, size, family, spacing) {
+            ctx.font = `${weight} ${size}px ${family}`;
+            if ('letterSpacing' in ctx) ctx.letterSpacing = (spacing || 0) + 'px';
+        }
+        const MONO = '"DM Mono", "Consolas", monospace';
+        const SANS = '"Noto Sans KR", "Malgun Gothic", sans-serif';
+        const SERIF = '"Noto Serif KR", "Batang", serif';
+
+        function clockText(sec) {
+            sec = Math.floor(sec);
+            const p = n => String(n).padStart(2, '0');
+            return `${p(Math.floor(sec / 3600))}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}`;
+        }
+
+        function draw() {
+            const RED = hexRgb(params.colorPalette[0]), GREEN = hexRgb(params.colorPalette[2]);
+            const ctx = drawingContext;
+            frameN++;
+
+            // ── 시간: 대기는 빨리 감기, 7초 구간만 느리게 ──
+            let win = 0;
+            if (phase === 'go') {
+                goT += DT;
+                if (goT >= GO_SECONDS) { phase = 'red'; waitT = 0; }
+            } else {
+                win = smooth01(HIT0 - 1.5, HIT0, waitT) * (1 - smooth01(HIT1, HIT1 + 1.5, waitT));
+                const before = waitT;
+                waitT += DT * lerp(11, 1.4, win);
+                if (before < HIT0 && waitT >= HIT0) bumpT = 0;
+                if (waitT >= WAIT) { phase = 'go'; goT = 0; }
+            }
+            bumpT += DT;
+            const ownRed = phase === 'red';
+            const crossRed = !(ownRed && waitT > 2.5 && waitT < 85);
+            stepTraffic(DT * lerp(1, params.slowmo, win), ownRed, crossRed);
+            drawLights(frameN * DT);
+
+            const shake = bumpT < 3 ? params.jolt * Math.exp(-bumpT * 3.2) * Math.sin(bumpT * 34) : 0;
+            const shx = shake, shy = shake * 0.45;
+
+            // ── 바탕 ──
+            const bg = ctx.createLinearGradient(0, 0, 0, CH);
+            bg.addColorStop(0, '#0d1116'); bg.addColorStop(0.62, '#0a0c10'); bg.addColorStop(1, '#07080a');
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+
+            // ── 블랙박스 화면 ──
+            ctx.save();
+            ctx.beginPath(); ctx.rect(GX, GY, GW, GH); ctx.clip();
+            const sky = ctx.createLinearGradient(0, GY, 0, GY + GH);
+            sky.addColorStop(0, '#10161d'); sky.addColorStop(vy / GH, '#161b22'); sky.addColorStop(Math.min(1, vy / GH + 0.02), '#0b0d11'); sky.addColorStop(1, '#08090c');
+            ctx.fillStyle = sky; ctx.fillRect(GX, GY, GW, GH);
+            ctx.translate(shx, shy);
+
+            for (const w of windows) {
+                ctx.fillStyle = rgba(INK, w.a * (0.7 + 0.3 * Math.sin(frameN * 0.02 + w.ph)));
+                ctx.fillRect(GX + w.x, GY + w.y, 1.8, 2.4);
+            }
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = rgba(INK, 0.13);
+            roadLine(ctx, -1, -0.5, -1, 3.1); roadLine(ctx, 1, -0.5, 1, 3.1);
+            roadLine(ctx, -1, 5.0, -1, FAR * 2); roadLine(ctx, 1, 5.0, 1, FAR * 2);
+            roadLine(ctx, -6, 3.1, 6, 3.1); roadLine(ctx, -6, 5.0, 6, 5.0);
+            ctx.strokeStyle = rgba(INK, 0.2);
+            roadLine(ctx, -0.012, -0.5, -0.012, 3.1); roadLine(ctx, 0.012, -0.5, 0.012, 3.1);
+            roadLine(ctx, 0, 5.0, 0, FAR * 2);
+            ctx.strokeStyle = rgba(INK, 0.42); ctx.lineWidth = 1.6;
+            roadLine(ctx, 0.03, STOP_OWN - 0.28, 1, STOP_OWN - 0.28);   // 정지선
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = rgba(INK, 0.09);
+            ctx.setLineDash([10, 14]);
+            for (const u of [0.35, 0.65, -0.35, -0.65]) { roadLine(ctx, u, -0.5, u, 2.3); roadLine(ctx, u, 5.2, u, FAR); }
+            ctx.setLineDash([]);
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(g.elt, GX, GY, GW, GH);
+
+            // 신호등
+            const sc = ownRed ? RED : GREEN;
+            const sp = proj(1.32, STOP_OWN + 2.4);
+            const sx = GX + sp.x, sy = GY + sp.y - 150 * sp.s;
+            const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, 46);
+            halo.addColorStop(0, rgba(sc, 0.5)); halo.addColorStop(1, rgba(sc, 0));
+            ctx.fillStyle = halo; ctx.fillRect(sx - 46, sy - 46, 92, 92);
+            ctx.fillStyle = rgba(sc, 1); ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 6.2832); ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = rgba(INK, 0.16);
+            ctx.beginPath(); ctx.moveTo(sx, sy + 9); ctx.lineTo(sx, GY + sp.y); ctx.stroke();
+
+            // 접촉의 파문
+            if (bumpT < 1.6) {
+                ctx.strokeStyle = rgba(RED, 0.5 * (1 - bumpT / 1.6));
+                ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.ellipse(GX + GW / 2, GY + GH + 20, bumpT * 420, bumpT * 190, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+            }
+            ctx.restore();
+
+            // 7초 구간의 붉은 기
+            if (win > 0.01) {
+                const v = ctx.createRadialGradient(GX + GW / 2, GY + GH / 2, GH * 0.25, GX + GW / 2, GY + GH / 2, GH * 0.8);
+                v.addColorStop(0, rgba(RED, 0)); v.addColorStop(1, rgba(RED, 0.22 * win));
+                ctx.fillStyle = v; ctx.fillRect(GX, GY, GW, GH);
+            }
+
+            // 화면 모서리 괄호
+            const bc = win > 0.5 ? rgba(RED, 0.9) : rgba(INK, 0.45);
+            ctx.strokeStyle = bc; ctx.lineWidth = 1;
+            for (const [cx, cy, dx, dy] of [[GX, GY, 1, 1], [GX + GW, GY, -1, 1], [GX, GY + GH, 1, -1], [GX + GW, GY + GH, -1, -1]]) {
+                ctx.beginPath(); ctx.moveTo(cx + dx * 18, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * 18); ctx.stroke();
+            }
+
+            // ── 머리말 ──
+            const clock = ownRed ? 7 * 3600 + 41 * 60 + 15 + waitT : 7 * 3600 + 41 * 60 + 15 - GO_SECONDS + goT;
+            ctx.textBaseline = 'alphabetic';
+            if (frameN % 60 < 38) { ctx.fillStyle = rgba(RED, 1); ctx.beginPath(); ctx.arc(GX + 5, 88, 5, 0, 6.2832); ctx.fill(); }
+            setFont(ctx, 400, 13, MONO, 2);
+            ctx.textAlign = 'left'; ctx.fillStyle = rgba(INK, 0.95);
+            ctx.fillText('REC  ' + clockText(clock), GX + 20, 93);
+            ctx.textAlign = 'right'; ctx.fillStyle = rgba(INK, 0.5);
+            ctx.fillText('CH.01 FRONT · 30 FPS', GX + GW, 93);
+            ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 0.6;
+            ctx.beginPath(); ctx.moveTo(GX, 116); ctx.lineTo(GX + GW, 116); ctx.stroke();
+
+            if (ownRed && waitT >= HIT0 && waitT < HIT1 + 1.5) {
+                setFont(ctx, 400, 12, MONO, 2);
+                ctx.textAlign = 'left'; ctx.fillStyle = rgba(RED, win > 0.5 ? 1 : win * 2);
+                ctx.fillText('+' + Math.min(7, waitT - HIT0).toFixed(2) + ' s  /  7.00', GX + 16, GY + 30);
+            }
+
+            // ── 92초 눈금 ──
+            const TY = GY + GH + 34, px = GW / WAIT;
+            const head = ownRed ? waitT : -1;
+            for (let i = 0; i < WAIT; i++) {
+                const hot = i >= HIT0 && i < HIT1, last = i === WAIT - 1;
+                const passed = i < head;
+                const col = hot ? RED : last ? GREEN : INK;
+                const a = hot ? (passed ? 1 : 0.5) : last ? (ownRed ? 0.45 : 1) : passed ? 0.62 : 0.16;
+                ctx.fillStyle = rgba(col, a);
+                ctx.fillRect(GX + i * px + (px - 2.2) / 2, TY, 2.2, 16);
+            }
+            if (ownRed) {
+                const hx = GX + Math.min(waitT, WAIT) * px;
+                ctx.fillStyle = rgba(INK, 0.95); ctx.fillRect(hx - 0.5, TY - 7, 1, 30);
+            }
+            setFont(ctx, 400, 10.5, MONO, 1.7);
+            ctx.textAlign = 'left'; ctx.fillStyle = rgba(INK, 0.55);
+            ctx.fillText('SIGNAL WAIT ' + String(ownRed ? Math.floor(Math.min(waitT, WAIT)) : 0).padStart(2, '0') + ' / 92 SEC', GX, TY + 44);
+            ctx.textAlign = 'right'; ctx.fillStyle = rgba(ownRed ? RED : GREEN, 0.95);
+            ctx.fillText(ownRed ? 'STOP' : 'GO', GX + GW, TY + 44);
+
+            // ── 카피 ──
+            setFont(ctx, 300, 24, SERIF, 3.2);
+            ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(228,223,211,0.95)';
+            ctx.fillText('출근만 아니었으면, 도왔을 텐데.', GX, 946);
+
+            // ── 제목 ──
+            let size = 116;
+            setFont(ctx, 900, size, SANS, -size * 0.035);
+            const parts = ['블랙박스 ', '7', '초'];
+            let total = parts.reduce((s, p) => s + ctx.measureText(p).width, 0);
+            if (total > GW) { size = size * GW / total; setFont(ctx, 900, size, SANS, -size * 0.035); }
+            const drawTitle = (ox, ghost) => {
+                let x = GX - 6 + ox;
+                parts.forEach((p, i) => {
+                    ctx.fillStyle = ghost ? rgba(RED, 0.55) : i === 1 ? rgba(RED, 1) : '#ece7db';
+                    ctx.fillText(p, x, 1070);
+                    x += ctx.measureText(p).width;
+                });
+            };
+            if (Math.abs(shake) > 0.25) drawTitle(shake * 2.2, true);
+            drawTitle(shake * 0.6, false);
+
+            // ── 꼬리말 ──
+            ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 0.6;
+            ctx.beginPath(); ctx.moveTo(GX, 1116); ctx.lineTo(GX + GW, 1116); ctx.stroke();
+            setFont(ctx, 500, 13.5, SANS, 6);
+            ctx.textAlign = 'left'; ctx.fillStyle = rgba(INK, 0.95);
+            ctx.fillText('2부작 특집극', GX, 1150);
+            setFont(ctx, 400, 10.5, MONO, 1.7);
+            ctx.textAlign = 'right'; ctx.fillStyle = rgba(INK, 0.5);
+            ctx.fillText('07:42:13 — 07:42:20', GX + GW, 1149);
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // UI CONTROL HANDLERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateParam(paramName, value) {
+            params[paramName] = parseFloat(value);
+            document.getElementById(paramName + '-value').textContent = value;
+            if (paramName === 'density') initializeSystem();
+        }
+
+        function updateColor(colorId, value) {
+            const i = parseInt(colorId.replace('color', '')) - 1;
+            params.colorPalette[i] = value;
+            document.getElementById(colorId + '-value').textContent = value;
+        }
+
+        function jumpToMoment() {
+            if (phase !== 'red' || waitT > 52) { phase = 'red'; }
+            waitT = 52; bumpT = 99;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SEED CONTROL FUNCTIONS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = {...defaultParams, colorPalette: [...defaultParams.colorPalette]};
+            for (const k of ['density', 'flowSpeed', 'trail', 'glow', 'slowmo', 'jolt']) {
+                document.getElementById(k).value = params[k];
+                document.getElementById(k + '-value').textContent = params[k];
+            }
+            params.colorPalette.forEach((c, i) => {
+                document.getElementById('color' + (i + 1)).value = c;
+                document.getElementById('color' + (i + 1) + '-value').textContent = c;
+            });
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        window.addEventListener('load', function() {
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>
