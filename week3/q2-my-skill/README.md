@@ -24,7 +24,7 @@ q2-my-skill/
 ├── language-filter/        ← 스킬 폴더 (SKILL.md)
 ├── language-filter.skill   ← 같은 스킬을 묶은 설치 파일
 ├── result_screenshots/     ← 스킬로 만든 결과물 스크린샷 3장
-└── chat_screenshots/       ← 이 세션 대화 스크린샷 5장
+└── chat_screenshots/       ← 이 세션 대화 스크린샷 10장
 ```
 
 **방법 1. Claude Code — 한 프로젝트에서만 쓰기**
@@ -83,3 +83,8 @@ Copy-Item -Recurse language-filter "$HOME\.claude\skills\"
 | 3 | [말투 변환: 왜 이제 와서](chat_screenshots/03_말투변환_왜이제와서.png) |
 | 4 | [말투 변환: 어쩌라고](chat_screenshots/04_말투변환_어쩌라고.png) |
 | 5 | [q2 폴더 정리 요청](chat_screenshots/05_q2폴더_정리_요청.png) |
+| 6 | [빠진 스크린샷 채우기 요청](chat_screenshots/06_스크린샷_채우기_요청.png) |
+| 7 | [커밋·푸시](chat_screenshots/07_커밋_push.png) |
+| 8 | [대화 스크린샷 새로 만들기 요청](chat_screenshots/08_대화_스크린샷_새로_요청.png) |
+| 9 | [다른 사람 스킬(korean-pattern-english) 설치](chat_screenshots/09_다른_스킬_설치.png) |
+| 10 | [설치한 스킬로 오늘 영어 패턴 공부](chat_screenshots/10_오늘_영어_패턴.png) |
