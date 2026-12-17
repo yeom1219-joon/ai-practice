@@ -31,6 +31,12 @@
 민수 → 지영 40,000원
 ```
 
+## 단톡방에 공유한 결과
+
+송년회 정산방에 계산기 링크와 정산 문구를 보내고 받은 반응입니다. (이름과 프로필 사진은 모자이크로 가림)
+
+<img src="result_screenshots/04_단톡방_공유와_친구_반응.png" alt="단톡방에 계산기 링크를 보내고 받은 반응" width="360">
+
 ## 실행 방법
 
 - 위 링크(GitHub Pages)로 바로 열기
@@ -43,7 +49,7 @@
 q3-dutch-pay/
 ├── README.md
 ├── index.html            ← 더치페이 계산기 (week3/class/dutch-pay/index.html 과 같은 파일)
-├── result_screenshots/   ← 계산기 결과 화면 3장 (데스크톱·모바일·직접 써 본 화면)
+├── result_screenshots/   ← 계산기 결과 화면 3장 (데스크톱·모바일·직접 써 본 화면) + 단톡방 공유와 친구 반응 1장
 └── chat_screenshots/     ← 이 세션 대화 스크린샷 7장 (이름·프로필 사진은 가림)
 ```
 
