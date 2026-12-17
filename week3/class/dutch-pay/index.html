@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>더치페이 계산기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- ⚠️ 모든 CDN은 버전을 고정한다. Babel 은 반드시 7.x (8.x 는 인라인 text/babel 미지원) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    @keyframes pop { 0% { transform: scale(.96); opacity: .4 } 100% { transform: scale(1); opacity: 1 } }
+    .pop { animation: pop .18s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // ========================================
+    // 🛠️ Utilities
+    // ========================================
+    const STORAGE_KEY = 'dutch-pay-v1';
+    const uid = () => Math.random().toString(36).slice(2, 9);
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    const parseAmount = (text) => {
+      const digits = String(text).replace(/[^0-9]/g, '');
+      return digits ? Math.min(Number(digits), 999999999) : 0;
+    };
+    const ceilTo = (n, unit) => Math.ceil(n / unit - 1e-9) * unit;
+
+    const newRound = (index, people) => ({
+      id: uid(),
+      label: `${index + 1}차`,
+      amount: 0,
+      attendees: people.map((p) => p.id),
+      payerId: people[0]?.id ?? null,
+    });
+
+    const defaultState = () => {
+      const people = [{ id: uid(), name: '' }, { id: uid(), name: '' }];
+      return { title: '', people, rounds: [newRound(0, people)], unit: 100 };
+    };
+
+    // 예전 버전에 저장된 데이터(결제자·모임 이름 없음)도 그대로 읽을 수 있게 보정
+    const loadState = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.people) && saved.people.length && Array.isArray(saved.rounds)) {
+          const ids = saved.people.map((p) => p.id);
+          return {
+            title: saved.title ?? '',
+            unit: saved.unit ?? 100,
+            people: saved.people,
+            rounds: saved.rounds.map((r) => ({ ...r, payerId: ids.includes(r.payerId) ? r.payerId : ids[0] })),
+          };
+        }
+      } catch (e) { /* 저장 데이터가 깨졌으면 새로 시작 */ }
+      return defaultState();
+    };
+
+    // 클립보드 복사 (https·localhost 가 아니면 execCommand 로 대체)
+    const copyToClipboard = async (text) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      }
+    };
+
+    // 정산 계산
+    // 1) 차수마다 금액을 참석자 수로 나눠 각자의 '낼 몫'을 쌓는다 (안 간 차수는 0)
+    // 2) 결제자는 그 차수 금액만큼 '낸 돈'을 쌓는다
+    // 3) 낸 돈 - 낼 몫 = 받을 돈(+) / 보낼 돈(-) → 큰 금액끼리 짝지어 송금 횟수를 줄인다
+    function settle(people, rounds, unit) {
+      const ids = people.map((p) => p.id);
+      const owed = Object.fromEntries(ids.map((id) => [id, 0]));
+      const paid = Object.fromEntries(ids.map((id) => [id, 0]));
+      const joined = Object.fromEntries(ids.map((id) => [id, []]));
+      let total = 0;
+      let unassigned = 0;
+
+      rounds.forEach((r) => {
+        if (!r.amount) return;
+        total += r.amount;
+        const attendees = r.attendees.filter((a) => ids.includes(a));
+        if (attendees.length === 0 || !ids.includes(r.payerId)) { unassigned += r.amount; return; }
+        attendees.forEach((a) => {
+          owed[a] += r.amount / attendees.length;
+          joined[a].push(r.label);
+        });
+        paid[r.payerId] += r.amount;
+      });
+
+      const balances = ids.map((id) => ({ id, value: paid[id] - owed[id] }));
+      const creditors = balances.filter((b) => b.value > 0.5).sort((a, b) => b.value - a.value);
+      const debtors = balances.filter((b) => b.value < -0.5).map((b) => ({ ...b, value: -b.value })).sort((a, b) => b.value - a.value);
+
+      const transfers = [];
+      let ci = 0;
+      let di = 0;
+      while (ci < creditors.length && di < debtors.length) {
+        const amount = Math.min(creditors[ci].value, debtors[di].value);
+        transfers.push({ from: debtors[di].id, to: creditors[ci].id, amount: ceilTo(amount, unit) });
+        creditors[ci].value -= amount;
+        debtors[di].value -= amount;
+        if (creditors[ci].value < 0.5) ci++;
+        if (debtors[di].value < 0.5) di++;
+      }
+
+      const rows = ids.map((id) => ({ id, owed: owed[id], paid: paid[id], net: paid[id] - owed[id], joined: joined[id] }));
+      return { total, unassigned, rows, transfers };
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500',
+        secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 focus-visible:ring-slate-400',
+        danger: 'bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:ring-rose-400',
+        ghost: 'text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-slate-400',
+      };
+      const sizes = { sm: 'px-2.5 py-1.5 text-sm', md: 'px-4 py-2 text-sm', lg: 'px-5 py-3 text-base' };
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1
+            disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    const fieldClass = (error) => `w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition
+      placeholder:text-slate-400 focus:ring-2 disabled:bg-slate-100
+      ${error ? 'border-rose-400 focus:ring-rose-200' : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-100'}`;
+
+    const Input = React.forwardRef(function Input({ type = 'text', label, value, onChange, placeholder, error, disabled = false, className = '', ...rest }, ref) {
+      return (
+        <label className={`block ${className}`}>
+          {label && <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>}
+          <input ref={ref} type={type} value={value} onChange={onChange} placeholder={placeholder}
+            disabled={disabled} aria-invalid={!!error} className={fieldClass(error)} {...rest} />
+          {error && <span className="mt-1 block text-xs text-rose-500">{error}</span>}
+        </label>
+      );
+    });
+
+    function Select({ label, value, onChange, options, error, className = '', ...rest }) {
+      return (
+        <label className={`block ${className}`}>
+          {label && <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>}
+          <select value={value} onChange={onChange} aria-invalid={!!error} className={fieldClass(error)} {...rest}>
+            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          {error && <span className="mt-1 block text-xs text-rose-500">{error}</span>}
+        </label>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <section className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 ${className}`}>{children}</section>;
+    }
+
+    function SectionTitle({ step, title, desc, action }) {
+      return (
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs text-emerald-700">{step}</span>
+              {title}
+            </h2>
+            {desc && <p className="mt-1 text-xs text-slate-500">{desc}</p>}
+          </div>
+          {action}
+        </div>
+      );
+    }
+
+    function Chip({ selected, onClick, children }) {
+      return (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selected}
+          onClick={onClick}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400
+            ${selected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400 line-through hover:bg-slate-200'}`}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function Header({ title, onTitleChange, onReset }) {
+      return (
+        <header className="mb-6">
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">🧾 더치페이 계산기</h1>
+            <Button variant="ghost" size="sm" onClick={onReset}>초기화</Button>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">참석자, 차수별 금액과 결제한 사람을 넣으면 누가 누구에게 얼마 보낼지 바로 나와요.</p>
+          <Input className="mt-4 max-w-sm" label="모임 이름" placeholder="예: 송년회" value={title}
+            onChange={(e) => onTitleChange(e.target.value)} />
+        </header>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function PeopleSection({ people, onAdd, onRename, onRemove }) {
+      const lastRef = useRef(null);
+      const prevCount = useRef(people.length);
+      useEffect(() => {
+        if (people.length > prevCount.current) lastRef.current?.focus();
+        prevCount.current = people.length;
+      }, [people.length]);
+
+      return (
+        <Card>
+          <SectionTitle step="1" title="참석자" desc={`${people.length}명 · 이름을 비워 두면 '참석자 N'으로 표시돼요`}
+            action={<Button size="sm" variant="secondary" onClick={onAdd}>+ 추가</Button>} />
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {people.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-2">
+                <Input
+                  className="flex-1"
+                  value={p.name}
+                  placeholder={`참석자 ${i + 1}`}
+                  aria-label={`참석자 ${i + 1} 이름`}
+                  onChange={(e) => onRename(p.id, e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && i === people.length - 1) onAdd(); }}
+                  ref={i === people.length - 1 ? lastRef : undefined}
+                />
+                <Button variant="ghost" size="sm" aria-label={`${p.name || `참석자 ${i + 1}`} 삭제`}
+                  disabled={people.length <= 1} onClick={() => onRemove(p.id)}>✕</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+    }
+
+    function RoundsSection({ rounds, people, displayName, onAdd, onUpdate, onRemove, onToggle }) {
+      const payerOptions = people.map((p) => ({ value: p.id, label: displayName(p) }));
+      return (
+        <Card>
+          <SectionTitle step="2" title="차수별 금액" desc="차수마다 결제한 사람을 고르고, 빠진 사람은 이름을 눌러 제외하세요"
+            action={<Button size="sm" variant="secondary" onClick={onAdd}>+ 차수 추가</Button>} />
+          <ul className="space-y-4">
+            {rounds.map((r) => {
+              const n = r.attendees.length;
+              return (
+                <li key={r.id} className="rounded-xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Input className="w-20" label="차수" value={r.label}
+                      onChange={(e) => onUpdate(r.id, { label: e.target.value })} />
+                    <Input className="min-w-[8rem] flex-1" label="금액 (원)" inputMode="numeric" placeholder="0"
+                      value={r.amount ? r.amount.toLocaleString('ko-KR') : ''}
+                      onChange={(e) => onUpdate(r.id, { amount: parseAmount(e.target.value) })} />
+                    <Select className="w-32" label="💳 결제한 사람" value={r.payerId ?? ''} options={payerOptions}
+                      onChange={(e) => onUpdate(r.id, { payerId: e.target.value })} />
+                    <Button variant="danger" size="sm" className="mb-0.5" disabled={rounds.length <= 1}
+                      aria-label={`${r.label} 삭제`} onClick={() => onRemove(r.id)}>삭제</Button>
+                  </div>
+                  <p className="mt-3 mb-1.5 text-xs font-medium text-slate-500">참석한 사람</p>
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`${r.label} 참석자`}>
+                    {people.map((p) => (
+                      <Chip key={p.id} selected={r.attendees.includes(p.id)} onClick={() => onToggle(r.id, p.id)}>
+                        {displayName(p)}
+                      </Chip>
+                    ))}
+                  </div>
+                  <p className={`mt-2 text-xs ${n === 0 ? 'text-rose-500' : 'text-slate-500'}`}>
+                    {n === 0 ? '⚠️ 참석자를 한 명 이상 선택하세요'
+                      : `${n}명 참석 · 1인당 ${won(r.amount / n)}`}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      );
+    }
+
+    function ResultSection({ title, result, unit, onUnitChange, rounds, nameOf }) {
+      const [copyState, setCopyState] = useState('idle'); // idle | done | fail
+      const units = [1, 10, 100, 1000];
+
+      const settleText = useMemo(() => {
+        const heading = `🧾 ${title.trim() || '모임'} 정산`;
+        const roundSummary = rounds.filter((r) => r.amount > 0)
+          .map((r) => `${r.label} ${won(r.amount)} (${nameOf(r.payerId)} 결제)`).join(' · ');
+        const lines = result.transfers.length
+          ? result.transfers.map((t) => `${nameOf(t.from)} → ${nameOf(t.to)} ${won(t.amount)}`)
+          : ['주고받을 돈이 없어요 🙌'];
+        return [heading, `총 ${won(result.total)} | ${roundSummary}`, '', ...lines].join('\n');
+      }, [title, result, rounds, nameOf]);
+
+      const copy = async () => {
+        const ok = await copyToClipboard(settleText);
+        setCopyState(ok ? 'done' : 'fail');
+        setTimeout(() => setCopyState('idle'), 1800);
+      };
+
+      return (
+        <Card className="lg:sticky lg:top-6">
+          <SectionTitle step="3" title="정산 결과" />
+
+          <div className="mb-4 rounded-xl bg-emerald-50 p-4">
+            <p className="text-xs text-emerald-700">총 결제 금액</p>
+            <p className="text-2xl font-extrabold text-emerald-800">{won(result.total)}</p>
+          </div>
+
+          {result.total === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-400">
+              금액을 입력하면 여기에 결과가 나와요
+            </p>
+          ) : (
+            <>
+              <h3 className="mb-2 text-sm font-bold">💸 누가 누구에게 얼마</h3>
+              {result.transfers.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 py-4 text-center text-sm text-slate-500">주고받을 돈이 없어요 🙌</p>
+              ) : (
+                <ul className="space-y-2" aria-live="polite">
+                  {result.transfers.map((t, i) => (
+                    <li key={`${t.from}-${t.to}-${i}`} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
+                      <span className="text-sm">
+                        <b>{nameOf(t.from)}</b>
+                        <span className="mx-1.5 text-slate-400">→</span>
+                        <b>{nameOf(t.to)}</b>
+                      </span>
+                      <span key={t.amount} className="pop font-bold tabular-nums text-emerald-700">{won(t.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <h3 className="mb-1 mt-5 text-sm font-bold">👤 사람별 내역</h3>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {result.rows.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between py-2">
+                    <div>
+                      <p className="font-medium">{nameOf(row.id)}</p>
+                      <p className="text-xs text-slate-400">
+                        {row.joined.length ? row.joined.join(' · ') : '참석한 차수 없음'}
+                        {row.paid > 0 && ` · ${won(row.paid)} 결제`}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="tabular-nums">낼 몫 {won(row.owed)}</p>
+                      <p className={`text-xs tabular-nums ${row.net > 0.5 ? 'text-emerald-600' : row.net < -0.5 ? 'text-rose-500' : 'text-slate-400'}`}>
+                        {row.net > 0.5 ? `${won(row.net)} 받기` : row.net < -0.5 ? `${won(-row.net)} 보내기` : '정산 끝'}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-500">송금액 올림 단위</span>
+            <div className="flex rounded-lg bg-slate-100 p-0.5" role="radiogroup" aria-label="송금액 올림 단위">
+              {units.map((u) => (
+                <button key={u} type="button" role="radio" aria-checked={unit === u} onClick={() => onUnitChange(u)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition
+                    ${unit === u ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                  {u.toLocaleString()}원
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {result.unassigned > 0 && (
+            <p className="mt-3 text-xs text-rose-500">⚠️ 참석자가 없는 차수 금액 {won(result.unassigned)}은 계산에서 빠졌어요</p>
+          )}
+
+          {result.total > 0 && (
+            <div className="mt-5">
+              <p className="mb-1 text-xs font-medium text-slate-500">단톡방에 붙여 넣을 문구</p>
+              <pre className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200">{settleText}</pre>
+            </div>
+          )}
+
+          <Button className="mt-3 w-full" size="lg" disabled={result.total === 0} onClick={copy}>
+            {copyState === 'done' ? '✅ 복사됐어요! 단톡방에 붙여 넣으세요' : copyState === 'fail' ? '⚠️ 복사 실패 — 위 문구를 직접 선택하세요' : '📋 복사하기'}
+          </Button>
+        </Card>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [state, setState] = useState(loadState);
+      const { title, people, rounds, unit } = state;
+
+      useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }, [state]);
+
+      const displayName = (p) => p.name.trim() || `참석자 ${people.findIndex((x) => x.id === p.id) + 1}`;
+      const nameOf = (id) => {
+        const p = people.find((x) => x.id === id);
+        return p ? displayName(p) : '알 수 없음';
+      };
+
+      // --- 참석자 ---
+      const addPerson = () => setState((s) => {
+        const person = { id: uid(), name: '' };
+        // 새 참석자는 모든 차수에 기본 참석
+        return { ...s, people: [...s.people, person], rounds: s.rounds.map((r) => ({ ...r, attendees: [...r.attendees, person.id] })) };
+      });
+      const renamePerson = (id, name) => setState((s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, name } : p)) }));
+      const removePerson = (id) => setState((s) => {
+        const people = s.people.filter((p) => p.id !== id);
+        return {
+          ...s,
+          people,
+          rounds: s.rounds.map((r) => ({
+            ...r,
+            attendees: r.attendees.filter((a) => a !== id),
+            payerId: r.payerId === id ? people[0]?.id ?? null : r.payerId, // 결제자가 삭제되면 첫 번째 사람으로
+          })),
+        };
+      });
+
+      // --- 차수 ---
+      const addRound = () => setState((s) => ({ ...s, rounds: [...s.rounds, newRound(s.rounds.length, s.people)] }));
+      const updateRound = (id, patch) => setState((s) => ({ ...s, rounds: s.rounds.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+      const removeRound = (id) => setState((s) => ({ ...s, rounds: s.rounds.filter((r) => r.id !== id) }));
+      const toggleAttendee = (roundId, personId) => setState((s) => ({
+        ...s,
+        rounds: s.rounds.map((r) => {
+          if (r.id !== roundId) return r;
+          const has = r.attendees.includes(personId);
+          return { ...r, attendees: has ? r.attendees.filter((a) => a !== personId) : [...r.attendees, personId] };
+        }),
+      }));
+
+      const reset = () => { if (confirm('입력한 내용을 모두 지울까요?')) setState(defaultState()); };
+
+      const result = useMemo(() => settle(people, rounds, unit), [people, rounds, unit]);
+
+      return (
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+          <Header title={title} onTitleChange={(t) => setState((s) => ({ ...s, title: t }))} onReset={reset} />
+          <div className="grid gap-5 lg:grid-cols-[1fr_24rem] lg:items-start">
+            <div className="space-y-5">
+              <PeopleSection people={people} onAdd={addPerson} onRename={renamePerson} onRemove={removePerson} />
+              <RoundsSection rounds={rounds} people={people} displayName={displayName}
+                onAdd={addRound} onUpdate={updateRound} onRemove={removeRound} onToggle={toggleAttendee} />
+            </div>
+            <ResultSection title={title} result={result} unit={unit} rounds={rounds} nameOf={nameOf}
+              onUnitChange={(u) => setState((s) => ({ ...s, unit: u }))} />
+          </div>
+          <footer className="mt-10 text-center text-xs text-slate-400">입력 내용은 이 브라우저에만 저장돼요.</footer>
+        </main>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
