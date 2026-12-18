@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>조선시대 신분 테스트</title>
+  <meta name="claude:search" content="여덟 개의 질문에 답하면 조선시대에 태어났을 때 선비, 거상, 중인, 장인 중 어떤 신분이었을지 알려 주는 심리 테스트입니다. 결과 화면에는 같은 그림체의 귀여운 한복 캐릭터 그림, 특징 세 줄, 찰떡궁합 유형이 나오고, 결과를 복사해 친구에게 공유할 수 있습니다. 단청 빛 청록과 붉은색으로 꾸민 모바일용 퀴즈 화면입니다.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- 모든 CDN 버전 고정 (Babel 은 반드시 7.x) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; background: #164b47; color: #1c1a17; font-family: 'Gowun Dodum', system-ui, sans-serif; }
+    .title-font { font-family: 'Gowun Batang', serif; }
+    /* 단청 무늬 띠 */
+    .dancheong { height: 14px; background: repeating-linear-gradient(90deg, #c8372d 0 18px, #f2b632 18px 26px, #2f7f73 26px 44px, #f7f1e3 44px 50px); }
+    .fade-in { animation: fadeIn .35s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <p style="color:#f7f1e3;text-align:center;padding:40vh 16px 0">조선으로 가는 길을 여는 중…</p>
+  </div>
+
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect } = React;
+
+    // ========================================
+    // 📦 테스트 데이터 (질문 8개 · 결과 4개)
+    // ========================================
+    const SHARE_URL = 'https://claude.ai/artifact/V9cv7ZifnPChbXy7ByUjW7'; // 친구에게 보낼 링크
+
+    const TYPES = {
+      A: {
+        key: 'A', name: '꼿꼿한 선비', rank: '양반', img: 'images/seonbi.jpg', color: '#2f7f73',
+        lines: [
+          '원칙과 명분을 중요하게 생각하고, 아닌 건 끝까지 아니라고 말해요.',
+          '혼자 조용히 책 읽고 생각을 정리하는 시간이 꼭 필요해요.',
+          '체면을 차리느라 속마음을 바로 드러내지 못할 때가 있어요.',
+        ],
+        match: 'B', matchWhy: '이상만 좇는 선비 옆에서 현실 감각을 채워 줘요.',
+      },
+      B: {
+        key: 'B', name: '수완 좋은 거상', rank: '상인', img: 'images/merchant.jpg', color: '#c8372d',
+        lines: [
+          '처음 만난 사람과도 금방 친해지는 타고난 사교왕이에요.',
+          '손익 계산이 빠르고, 기회가 보이면 망설이지 않고 움직여요.',
+          '한곳에 오래 있으면 답답해서 늘 새로운 일을 벌여요.',
+        ],
+        match: 'A', matchWhy: '들뜬 거상을 붙잡아 주는 든든한 기준점이에요.',
+      },
+      C: {
+        key: 'C', name: '척척박사 중인', rank: '의원·역관', img: 'images/jungin.jpg', color: '#3a6ea5',
+        lines: [
+          '궁금한 건 끝까지 파고드는 전문가 기질이 있어요.',
+          '앞에 나서기보다 뒤에서 실력으로 인정받는 걸 좋아해요.',
+          '사람들 사이를 이어 주는 통역사이자 해결사 역할을 자주 맡아요.',
+        ],
+        match: 'D', matchWhy: '머리와 손이 만나면 못 만드는 게 없어요.',
+      },
+      D: {
+        key: 'D', name: '손끝 장인', rank: '공방 장인', img: 'images/artisan.jpg', color: '#b07a2a',
+        lines: [
+          '말보다 결과물로 보여 주는, 말수 적은 실력파예요.',
+          '한 가지에 꽂히면 시간 가는 줄 모르고 몰두해요.',
+          '완벽주의 때문에 "조금만 더…" 하다 마감을 넘길 때가 있어요.',
+        ],
+        match: 'C', matchWhy: '장인의 감을 말과 이론으로 정리해 줘요.',
+      },
+    };
+
+    const QUESTIONS = [
+      { q: '조선시대에 눈을 떴다! 가장 먼저 하는 일은?', a: [
+        ['A', '일단 서책부터 찾아 이 시대 공부를 시작한다'],
+        ['B', '장터로 가서 뭐가 잘 팔리는지 살핀다'],
+        ['C', '사람들 말투와 풍습을 관찰하며 정보를 모은다'],
+        ['D', '주변 물건을 만져 보며 어떻게 만들었는지 뜯어본다'] ] },
+      { q: '마을에 큰 잔치가 열렸다. 나는 어디에?', a: [
+        ['A', '어르신들과 점잖게 시 한 수 나누는 자리'],
+        ['B', '이 사람 저 사람과 인사하며 인맥 쌓는 중'],
+        ['C', '체한 사람 챙기고 다툼 생기면 중재하는 중'],
+        ['D', '잔치 음식이나 장식을 직접 만드는 쪽'] ] },
+      { q: '친구가 억울한 일을 당했다. 나의 반응은?', a: [
+        ['A', '"이건 도리에 어긋난다!" 관아에 상소부터 쓴다'],
+        ['B', '아는 사람을 총동원해 해결 방법을 찾는다'],
+        ['C', '상황을 꼼꼼히 정리해서 증거부터 모은다'],
+        ['D', '말없이 친구 곁에서 필요한 걸 만들어 준다'] ] },
+      { q: '갑자기 엽전 100냥이 생겼다!', a: [
+        ['A', '귀한 책과 좋은 붓을 산다'],
+        ['B', '물건을 사서 다른 고을에 팔아 두 배로 불린다'],
+        ['C', '외국 서적이나 약재처럼 배울 거리에 투자한다'],
+        ['D', '좋은 연장과 재료를 산다'] ] },
+      { q: '나를 가장 기분 좋게 하는 칭찬은?', a: [
+        ['A', '"자네는 참 바른 사람이야"'],
+        ['B', '"자네 덕분에 일이 술술 풀렸네"'],
+        ['C', '"역시 자네가 제일 잘 알아"'],
+        ['D', '"이걸 정말 자네가 만들었다고?"'] ] },
+      { q: '한양으로 먼 길을 떠나야 한다. 짐 싸는 스타일은?', a: [
+        ['A', '꼭 필요한 것만 단정하게, 책 한 권은 필수'],
+        ['B', '가는 길에 팔 물건까지 챙긴다'],
+        ['C', '지도, 약, 비상용품까지 빈틈없이'],
+        ['D', '짐은 대충, 대신 고장 나면 고칠 도구는 챙긴다'] ] },
+      { q: '내가 가장 참기 힘든 상황은?', a: [
+        ['A', '예의 없고 무례한 사람'],
+        ['B', '아무 변화 없이 똑같은 하루'],
+        ['C', '근거 없이 우기는 사람'],
+        ['D', '대충대충 마무리된 일'] ] },
+      { q: '임금님이 소원을 하나 들어준다면?', a: [
+        ['A', '이름이 역사에 바르게 남는 것'],
+        ['B', '조선 팔도에 내 가게를 여는 것'],
+        ['C', '청나라·일본 등 다른 나라를 둘러보는 것'],
+        ['D', '내 작품이 대대로 전해지는 것'] ] },
+    ];
+
+    // 가장 많이 고른 유형. 동점이면 마지막 질문(Q8) 답을 따른다.
+    function getResult(answers) {
+      const count = { A: 0, B: 0, C: 0, D: 0 };
+      answers.forEach(k => count[k]++);
+      const max = Math.max(...Object.values(count));
+      const tied = Object.keys(count).filter(k => count[k] === max);
+      if (tied.length === 1) return tied[0];
+      const last = answers[answers.length - 1];
+      return tied.includes(last) ? last : tied[0];
+    }
+
+    // 보기 순서를 섞어서 매번 A가 맨 위에 오지 않게 한다
+    function shuffle(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, ...rest }) {
+      const base = 'inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 disabled:opacity-50 disabled:cursor-not-allowed';
+      const variants = {
+        primary: 'bg-[#c8372d] text-white hover:bg-[#a92c23] shadow-md',
+        secondary: 'bg-white text-[#164b47] border-2 border-[#164b47] hover:bg-[#eef6f4]',
+        ghost: 'text-[#164b47] hover:bg-black/5',
+      };
+      const sizes = { sm: 'px-3 py-2 text-sm min-h-[40px]', md: 'px-5 py-3 text-base min-h-[48px]', lg: 'px-7 py-4 text-lg min-h-[56px]' };
+      return (
+        <button type="button" disabled={disabled} onClick={onClick}
+          className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <div className={`bg-[#fbf7ee] rounded-3xl shadow-xl ${className}`}>{children}</div>;
+    }
+
+    function Badge({ color = '#164b47', children }) {
+      return (
+        <span className="inline-block rounded-full px-3 py-1 text-sm font-bold text-white" style={{ background: color }}>
+          {children}
+        </span>
+      );
+    }
+
+    // ========================================
+    // 🧩 Layout Components
+    // ========================================
+    function Shell({ children }) {
+      return (
+        <div className="min-h-screen flex flex-col">
+          <div className="dancheong" aria-hidden="true"></div>
+          <main className="flex-1 w-full max-w-xl mx-auto px-4 py-6 sm:py-10">{children}</main>
+          <footer className="text-center text-sm text-[#cfe3df] pb-6 px-4">
+            재미로 보는 테스트예요 · 캐릭터 그림은 AI로 만들었어요
+          </footer>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function StartPage({ onStart }) {
+      const keys = ['A', 'B', 'C', 'D'];
+      return (
+        <Card className="p-6 sm:p-8 text-center fade-in">
+          <p className="text-[#2f7f73] font-bold">조선으로 타임슬립!</p>
+          <h1 className="title-font text-[34px] sm:text-[44px] leading-tight text-[#1c1a17] mt-2">
+            나는 조선시대에서<br />어떤 신분이었을까?
+          </h1>
+          <div className="grid grid-cols-2 gap-3 my-6">
+            {keys.map(k => (
+              <figure key={k} className="bg-white rounded-2xl overflow-hidden border border-black/5">
+                <img src={TYPES[k].img} alt={`${TYPES[k].name} 캐릭터`} className="w-full aspect-square object-cover" />
+                <figcaption className="py-2 text-sm font-bold" style={{ color: TYPES[k].color }}>{TYPES[k].name}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="text-[17px] text-[#4a4540] mb-6">질문 8개에 답하면 당신의 조선시대 신분과<br className="hidden sm:inline" /> 찰떡궁합 유형을 알려 드려요.</p>
+          <Button size="lg" className="w-full" onClick={onStart}>테스트 시작하기</Button>
+        </Card>
+      );
+    }
+
+    function QuizPage({ step, options, onAnswer, onBack }) {
+      const total = QUESTIONS.length;
+      const percent = Math.round((step / total) * 100);
+      return (
+        <Card className="p-6 sm:p-8 fade-in" key={step}>
+          <div className="flex items-center justify-between mb-3">
+            <Button variant="ghost" size="sm" onClick={onBack} aria-label="이전으로">← 이전</Button>
+            <span className="font-bold text-[#2f7f73]">{step + 1} / {total}</span>
+          </div>
+          <div className="h-3 bg-[#e6ded0] rounded-full overflow-hidden" role="progressbar" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100">
+            <div className="h-full bg-[#c8372d] transition-all" style={{ width: `${percent}%` }}></div>
+          </div>
+          <h2 className="title-font text-[24px] sm:text-[28px] leading-snug mt-6 mb-6 text-[#1c1a17]">
+            Q{step + 1}. {QUESTIONS[step].q}
+          </h2>
+          <div className="flex flex-col gap-3">
+            {options.map(([k, text]) => (
+              <button key={k} type="button" onClick={() => onAnswer(k)}
+                className="text-left w-full rounded-2xl border-2 border-[#d9cfbd] bg-white px-5 py-4 text-[17px] min-h-[56px] hover:border-[#2f7f73] hover:bg-[#eef6f4] focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 transition">
+                {text}
+              </button>
+            ))}
+          </div>
+        </Card>
+      );
+    }
+
+    function ResultPage({ typeKey, onRestart }) {
+      const t = TYPES[typeKey];
+      const m = TYPES[t.match];
+      const [copied, setCopied] = useState('');
+
+      const shareText = [
+        '[나는 조선시대에서 어떤 신분?]',
+        `내 결과: ${t.name} (${t.rank})`,
+        ...t.lines.map(l => `· ${l}`),
+        `찰떡궁합: ${m.name} - ${t.matchWhy}`,
+        SHARE_URL ? `너도 해 봐 👉 ${SHARE_URL}` : '',
+      ].filter(Boolean).join('\n');
+
+      async function share() {
+        try {
+          await navigator.clipboard.writeText(shareText);
+          setCopied('ok');
+        } catch (e) {
+          // 클립보드 권한이 막힌 브라우저용 예전 방식
+          const ta = document.createElement('textarea');
+          ta.value = shareText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+          ta.remove();
+          setCopied(ok ? 'ok' : 'fail');
+        }
+      }
+
+      return (
+        <div className="fade-in">
+          <Card className="overflow-hidden">
+            <div className="p-6 pb-0 text-center">
+              <p className="text-[#4a4540]">당신은 조선시대에서…</p>
+              <div className="mt-2"><Badge color={t.color}>{t.rank}</Badge></div>
+              <h1 className="title-font text-[38px] sm:text-[46px] leading-tight mt-2" style={{ color: t.color }}>{t.name}</h1>
+            </div>
+            <img src={t.img} alt={`${t.name} 캐릭터`} className="w-full max-w-sm mx-auto aspect-square object-cover" />
+            <div className="px-6 pb-6">
+              <h2 className="font-bold text-lg mb-2 text-[#1c1a17]">이런 사람이에요</h2>
+              <ul className="space-y-2">
+                {t.lines.map((l, i) => (
+                  <li key={i} className="flex gap-2 text-[17px] text-[#2e2a26]">
+                    <span className="font-bold" style={{ color: t.color }}>✓</span><span>{l}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 rounded-2xl bg-white border border-black/5 p-4 flex items-center gap-4">
+                <img src={m.img} alt={`${m.name} 캐릭터`} className="w-20 h-20 rounded-xl object-cover flex-none" />
+                <div>
+                  <p className="text-sm text-[#6b645c]">찰떡궁합</p>
+                  <p className="title-font text-xl" style={{ color: m.color }}>{m.name}</p>
+                  <p className="text-[15px] text-[#4a4540]">{t.matchWhy}</p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3">
+                <Button size="lg" className="w-full" onClick={share}>공유하기 (결과 복사)</Button>
+                <p className="text-center text-[15px] min-h-[1.5em]" role="status" aria-live="polite">
+                  {copied === 'ok' && <span className="text-[#2f7f73] font-bold">복사했어요! 단톡방에 붙여 넣어 보세요.</span>}
+                  {copied === 'fail' && <span className="text-[#c8372d]">복사가 막혀 있어요. 아래 글을 길게 눌러 직접 복사해 주세요.</span>}
+                </p>
+                {copied === 'fail' && (
+                  <textarea readOnly value={shareText} rows={7} className="w-full rounded-xl border p-3 text-base" onFocus={e => e.target.select()} />
+                )}
+                <Button variant="secondary" className="w-full" onClick={onRestart}>다시 하기</Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App({ initial }) {
+      const [screen, setScreen] = useState(initial.screen || 'start'); // start | quiz | result
+      const [answers, setAnswers] = useState(initial.answers || []);
+      const [optionOrder, setOptionOrder] = useState(() => QUESTIONS.map(q => shuffle(q.a)));
+
+      // 새 버전이 올라와 새로고침돼도 진행 상황을 이어 간다
+      useEffect(() => {
+        window.claude?.hot?.snapshot?.(() => ({ screen, answers }));
+      }, [screen, answers]);
+
+      useEffect(() => { window.scrollTo({ top: 0 }); }, [screen, answers.length]);
+
+      function start() {
+        setAnswers([]);
+        setOptionOrder(QUESTIONS.map(q => shuffle(q.a)));
+        setScreen('quiz');
+      }
+      function answer(k) {
+        const next = [...answers, k];
+        setAnswers(next);
+        if (next.length === QUESTIONS.length) setScreen('result');
+      }
+      function back() {
+        if (answers.length === 0) setScreen('start');
+        else setAnswers(answers.slice(0, -1));
+      }
+
+      return (
+        <Shell>
+          {screen === 'start' && <StartPage onStart={start} />}
+          {screen === 'quiz' && (
+            <QuizPage step={answers.length} options={optionOrder[answers.length]} onAnswer={answer} onBack={back} />
+          )}
+          {screen === 'result' && answers.length === QUESTIONS.length && (
+            <ResultPage typeKey={getResult(answers)} onRestart={start} />
+          )}
+        </Shell>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    function boot(data) {
+      ReactDOM.createRoot(document.getElementById('root')).render(<App initial={data || {}} />);
+    }
+    window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+  </script>
+</body>
+</html>
