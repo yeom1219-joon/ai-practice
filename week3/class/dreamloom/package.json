@@ -1,0 +1,17 @@
+{
+  "name": "dreamloom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dreamloom — 프롬프트로 Gemini 그림을 만들어 갤러리에 쌓는 화면 + 서버",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1",
+    "express": "^5.1.0"
+  }
+}
