@@ -18,6 +18,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["-y", "serve@14", "week3/class/dutch-pay", "-l", "5173"],
       "port": 5173
+    },
+    {
+      "name": "dreamloom",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["week3/class/dreamloom/server.js"],
+      "port": 3003
     }
   ]
 }
