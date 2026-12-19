@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>고추장찌개 레시피</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+</head>
+<body class="bg-orange-50 text-stone-800">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useMemo } = React;
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-red-600 text-white hover:bg-red-700',
+        secondary: 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-100',
+        ghost: 'bg-transparent text-stone-600 hover:bg-stone-200',
+      };
+      const sizes = { sm: 'h-8 min-w-8 px-2 text-sm', md: 'px-4 py-2', lg: 'px-6 py-3 text-lg' };
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          className={`rounded-full font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-40 ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <div className={`bg-white rounded-2xl shadow-sm p-6 ${className}`}>{children}</div>;
+    }
+
+    function Badge({ className = '', children }) {
+      return <span className={`inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-stone-700 ${className}`}>{children}</span>;
+    }
+
+    // ========================================
+    // 📦 Recipe Data (2인분 기준)
+    // ========================================
+    const BASE_SERVINGS = 2;
+
+    const HERO_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/6/60/Gochujang_%28chilli_paste%29.jpg';
+
+    const INGREDIENTS = [
+      { group: '주재료', items: [
+        { name: '돼지고기 앞다리살', amount: 200, unit: 'g', emoji: '🥩' },
+        { name: '감자', amount: 1, unit: '개', emoji: '🥔' },
+        { name: '애호박', amount: 0.5, unit: '개', emoji: '🥒' },
+        { name: '양파', amount: 0.5, unit: '개', emoji: '🧅' },
+        { name: '두부', amount: 0.5, unit: '모', emoji: '🧈' },
+        { name: '대파', amount: 0.5, unit: '대', emoji: '🌿' },
+        { name: '청양고추', amount: 1, unit: '개', emoji: '🌶️' },
+        { name: '물(또는 쌀뜨물)', amount: 500, unit: 'ml', emoji: '💧' },
+      ]},
+      { group: '양념', items: [
+        { name: '고추장', amount: 2, unit: '큰술', emoji: '🥫' },
+        { name: '고춧가루', amount: 1, unit: '큰술', emoji: '🌶️' },
+        { name: '국간장', amount: 1, unit: '큰술', emoji: '🫙' },
+        { name: '다진 마늘', amount: 1, unit: '큰술', emoji: '🧄' },
+        { name: '된장', amount: 0.5, unit: '큰술', emoji: '🥄' },
+        { name: '설탕', amount: 0.3, unit: '큰술', emoji: '🍬' },
+      ]},
+    ];
+
+    const STEPS = [
+      { title: '재료 손질하기', text: '감자·애호박·양파·두부는 한입 크기로 깍둑 썰고, 대파와 청양고추는 어슷 썰어 주세요.' },
+      { title: '고기 볶기', text: '냄비에 식용유를 살짝 두르고 돼지고기를 중불에서 겉면이 하얗게 익을 때까지 볶아요.' },
+      { title: '양념 볶기', text: '고추장·고춧가루·다진 마늘을 넣고 1분 정도 함께 볶아 매콤한 기름을 내 주세요.' },
+      { title: '끓이기', text: '물을 붓고 감자를 넣어 센불에서 끓여요. 끓어오르면 중불로 줄이고 된장·국간장·설탕을 풀어 주세요.' },
+      { title: '채소 넣기', text: '감자가 반쯤 익으면(약 7분) 애호박·양파를 넣고 5분 더 끓여요.' },
+      { title: '마무리', text: '두부·대파·청양고추를 넣고 2~3분 더 끓인 뒤, 싱거우면 국간장으로 간을 맞춰 완성해요.' },
+    ];
+
+    // 0.3, 1.5 같은 숫자를 보기 좋게 표시
+    const formatAmount = (n) => {
+      const rounded = Math.round(n * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    };
+
+    // ========================================
+    // 🧩 Layout Components
+    // ========================================
+    function Hero() {
+      return (
+        <header className="mx-auto max-w-5xl px-4 pt-10 pb-6 grid gap-8 md:grid-cols-2 items-center">
+          <div>
+            <p className="text-red-600 font-semibold">오늘의 집밥 레시피</p>
+            <h1 className="mt-2 text-4xl sm:text-5xl font-extrabold">🍲 고추장찌개</h1>
+            <p className="mt-4 text-stone-600 leading-relaxed">
+              돼지고기와 감자, 애호박을 고추장 양념에 푹 끓여 낸 칼칼하고 든든한 찌개예요. 밥 한 공기가 금방 사라져요.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Badge>⏱️ 30분</Badge>
+              <Badge>👩‍🍳 쉬움</Badge>
+              <Badge>🌶️ 보통 매운맛</Badge>
+            </div>
+          </div>
+          <figure>
+            <img
+              src={HERO_IMAGE}
+              alt="그릇에 담긴 빨간 고추장"
+              className="w-full aspect-[4/3] object-cover rounded-3xl shadow-lg"
+            />
+            <figcaption className="mt-2 text-xs text-stone-400 text-right">찌개 맛의 핵심, 고추장</figcaption>
+          </figure>
+        </header>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="mt-10 border-t border-orange-200 py-8 text-center text-xs text-stone-500 space-y-1">
+          <p>© 2026 우리집 레시피 · 4주차 수업 실습</p>
+          <p>
+            사진: 온맘으로,{' '}
+            <a className="underline" href="https://commons.wikimedia.org/wiki/File:Gochujang_(chilli_paste).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>
+            {' '}(CC BY 4.0)
+          </p>
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Sections
+    // ========================================
+    function Ingredients() {
+      const [servings, setServings] = useState(BASE_SERVINGS);
+      const [checked, setChecked] = useState({});
+      const ratio = servings / BASE_SERVINGS;
+
+      const total = useMemo(() => INGREDIENTS.reduce((n, g) => n + g.items.length, 0), []);
+      const done = Object.values(checked).filter(Boolean).length;
+
+      const toggle = (key) => setChecked((prev) => ({ ...prev, [key]: !prev[key] }));
+
+      return (
+        <Card>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold">재료</h2>
+            <div className="flex items-center gap-2" aria-label="인분 조절">
+              <Button size="sm" variant="secondary" onClick={() => setServings((s) => s - 1)} disabled={servings <= 1} aria-label="1인분 줄이기">−</Button>
+              <span className="w-14 text-center font-semibold" aria-live="polite">{servings}인분</span>
+              <Button size="sm" variant="secondary" onClick={() => setServings((s) => s + 1)} disabled={servings >= 8} aria-label="1인분 늘리기">+</Button>
+            </div>
+          </div>
+          <p className="mt-1 text-sm text-stone-500">준비한 재료를 눌러 체크해 보세요 · {done}/{total}</p>
+
+          {INGREDIENTS.map((g) => (
+            <div key={g.group} className="mt-6">
+              <h3 className="text-sm font-semibold text-red-600">{g.group}</h3>
+              <ul className="mt-2 divide-y divide-stone-100">
+                {g.items.map((item) => {
+                  const key = `${g.group}-${item.name}`;
+                  const isOn = !!checked[key];
+                  return (
+                    <li key={key}>
+                      <label className="flex items-center gap-3 py-2 cursor-pointer">
+                        <input type="checkbox" checked={isOn} onChange={() => toggle(key)} className="h-4 w-4 accent-red-600" />
+                        <span className="text-lg" aria-hidden="true">{item.emoji}</span>
+                        <span className={`flex-1 ${isOn ? 'line-through text-stone-400' : ''}`}>{item.name}</span>
+                        <span className={`font-medium tabular-nums ${isOn ? 'text-stone-400' : ''}`}>
+                          {formatAmount(item.amount * ratio)}{item.unit}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </Card>
+      );
+    }
+
+    function Steps() {
+      const [current, setCurrent] = useState(0);
+      const finished = current >= STEPS.length;
+
+      return (
+        <Card>
+          <h2 className="text-2xl font-bold">만드는 법</h2>
+          <ol className="mt-4 space-y-4">
+            {STEPS.map((step, i) => {
+              const state = i < current ? 'done' : i === current ? 'now' : 'todo';
+              return (
+                <li
+                  key={step.title}
+                  className={`flex gap-4 rounded-xl p-3 transition ${state === 'now' ? 'bg-red-50 ring-1 ring-red-200' : ''}`}
+                >
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                      state === 'done' ? 'bg-stone-200 text-stone-500' : 'bg-red-600 text-white'
+                    }`}
+                  >
+                    {state === 'done' ? '✓' : i + 1}
+                  </span>
+                  <div className={state === 'done' ? 'text-stone-400' : ''}>
+                    <h3 className="font-semibold">{step.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed">{step.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-6 flex items-center justify-between gap-2">
+            <Button variant="ghost" onClick={() => setCurrent((c) => Math.max(0, c - 1))} disabled={current === 0}>← 이전</Button>
+            {finished ? (
+              <p className="font-semibold text-red-600">🎉 완성! 맛있게 드세요</p>
+            ) : (
+              <Button onClick={() => setCurrent((c) => c + 1)}>
+                {current === STEPS.length - 1 ? '완성하기' : '다음 단계 →'}
+              </Button>
+            )}
+            {finished && <Button variant="secondary" onClick={() => setCurrent(0)}>처음부터</Button>}
+          </div>
+        </Card>
+      );
+    }
+
+    function Tips() {
+      const tips = [
+        '쌀뜨물을 쓰면 국물이 더 구수하고 걸쭉해져요.',
+        '고기를 양념과 먼저 볶아야 국물에 깊은 맛이 배요.',
+        '매운 걸 좋아하면 청양고추를 1개 더 넣어 보세요.',
+        '남은 찌개는 다음 날 데우면 감자가 국물을 머금어 더 맛있어요.',
+      ];
+      return (
+        <Card className="bg-amber-50">
+          <h2 className="text-2xl font-bold">💡 맛있게 끓이는 팁</h2>
+          <ul className="mt-4 space-y-2 text-stone-700">
+            {tips.map((t) => <li key={t}>• {t}</li>)}
+          </ul>
+        </Card>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      return (
+        <>
+          <Hero />
+          <main className="mx-auto max-w-5xl px-4 grid gap-6 lg:grid-cols-[2fr_3fr] items-start">
+            <Ingredients />
+            <div className="grid gap-6">
+              <Steps />
+              <Tips />
+            </div>
+          </main>
+          <Footer />
+        </>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사계절 여행 갤러리</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .fade-in { animation: fadeIn .4s ease-out both; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useMemo } = React;
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-emerald-600 text-white hover:bg-emerald-700',
+        secondary: 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-100',
+        danger: 'bg-red-600 text-white hover:bg-red-700',
+        ghost: 'bg-transparent text-stone-600 hover:bg-stone-200',
+      };
+      const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2', lg: 'px-6 py-3 text-lg' };
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          className={`rounded-full font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <div className={`bg-white rounded-2xl shadow-sm overflow-hidden ${className}`}>{children}</div>;
+    }
+
+    function Badge({ className = '', children }) {
+      return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}>{children}</span>;
+    }
+
+    function Modal({ isOpen, onClose, title, children, size = 'lg' }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+
+      if (!isOpen) return null;
+      const sizes = { md: 'max-w-md', lg: 'max-w-2xl' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className={`fade-in w-full ${sizes[size]} bg-white rounded-2xl overflow-hidden`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    // 이미지가 불러와지는 동안 회색 자리를 보여 주고, 실패하면 안내 문구를 보여 준다
+    function Photo({ src, alt, className = '' }) {
+      const [status, setStatus] = useState('loading');
+      return (
+        <div className={`relative bg-stone-200 ${className}`}>
+          {status === 'loading' && <div className="absolute inset-0 animate-pulse bg-stone-200" />}
+          {status === 'error' && (
+            <div className="absolute inset-0 flex items-center justify-center text-sm text-stone-500">이미지를 불러오지 못했어요</div>
+          )}
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            onLoad={() => setStatus('done')}
+            onError={() => setStatus('error')}
+            className={`h-full w-full object-cover transition-opacity duration-500 ${status === 'done' ? 'opacity-100' : 'opacity-0'}`}
+          />
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📦 Data
+    // ========================================
+    const img = (seed, w = 800, h = 600) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+
+    const SEASONS = ['전체', '봄', '여름', '가을', '겨울'];
+
+    const SEASON_COLOR = {
+      봄: 'bg-pink-100 text-pink-700',
+      여름: 'bg-sky-100 text-sky-700',
+      가을: 'bg-orange-100 text-orange-700',
+      겨울: 'bg-indigo-100 text-indigo-700',
+    };
+
+    const PLACES = [
+      { id: 1, name: '꽃길 산책로', season: '봄', seed: 'spring-path', desc: '바람이 불 때마다 꽃잎이 흩날리는 조용한 산책길이에요.' },
+      { id: 2, name: '호숫가 아침', season: '봄', seed: 'lake-morning', desc: '물안개가 걷히는 시간, 호수 위로 햇살이 내려앉아요.' },
+      { id: 3, name: '푸른 바다', season: '여름', seed: 'blue-sea', desc: '맑은 물빛과 하얀 모래가 있는 한적한 해변이에요.' },
+      { id: 4, name: '숲속 계곡', season: '여름', seed: 'forest-valley', desc: '시원한 물소리를 들으며 더위를 잊을 수 있어요.' },
+      { id: 5, name: '단풍 언덕', season: '가을', seed: 'autumn-hill', desc: '붉고 노란 나무들이 언덕을 가득 채워요.' },
+      { id: 6, name: '노을 들판', season: '가을', seed: 'sunset-field', desc: '해 질 녘 들판이 황금빛으로 물드는 곳이에요.' },
+      { id: 7, name: '눈 덮인 산', season: '겨울', seed: 'snow-mountain', desc: '하얀 눈이 소복이 쌓인 고요한 산자락이에요.' },
+      { id: 8, name: '겨울 마을', season: '겨울', seed: 'winter-town', desc: '따뜻한 불빛이 새어 나오는 작은 마을이에요.' },
+    ];
+
+    // ========================================
+    // 🧩 Layout Components
+    // ========================================
+    function Header() {
+      return (
+        <header className="sticky top-0 z-40 bg-stone-50/90 backdrop-blur border-b border-stone-200">
+          <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between">
+            <a href="#top" className="font-bold text-lg">🌿 사계절 여행</a>
+            <nav className="flex gap-4 text-sm text-stone-600">
+              <a href="#gallery" className="hover:text-emerald-700">갤러리</a>
+              <a href="#about" className="hover:text-emerald-700">소개</a>
+            </nav>
+          </div>
+        </header>
+      );
+    }
+
+    function Hero() {
+      return (
+        <section id="top" className="relative h-[60vh] min-h-[360px]">
+          <div className="absolute inset-0">
+            <Photo src={img('korea-landscape', 1600, 900)} alt="넓은 풍경 사진" className="h-full w-full" />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          <div className="relative mx-auto max-w-6xl h-full px-4 flex flex-col justify-end pb-12 text-white fade-in">
+            <p className="text-sm tracking-widest opacity-80">FOUR SEASONS</p>
+            <h1 className="mt-2 text-4xl sm:text-5xl font-extrabold leading-tight">계절마다 다른 풍경을<br />만나러 떠나요</h1>
+            <p className="mt-4 max-w-lg text-white/90">봄·여름·가을·겨울, 그 계절에만 볼 수 있는 장면들을 모았어요.</p>
+            <div className="mt-6">
+              <a href="#gallery"><Button size="lg">갤러리 보기</Button></a>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="border-t border-stone-200 py-8 text-center text-sm text-stone-500">
+          © 2026 사계절 여행 · 4주차 수업 실습 · 사진: Lorem Picsum
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Sections
+    // ========================================
+    function Gallery() {
+      const [season, setSeason] = useState('전체');
+      const [selected, setSelected] = useState(null);
+
+      const list = useMemo(
+        () => (season === '전체' ? PLACES : PLACES.filter((p) => p.season === season)),
+        [season]
+      );
+
+      return (
+        <section id="gallery" className="mx-auto max-w-6xl px-4 py-16">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <h2 className="text-3xl font-bold">풍경 갤러리</h2>
+              <p className="mt-1 text-stone-500">사진을 누르면 크게 볼 수 있어요.</p>
+            </div>
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="계절 선택">
+              {SEASONS.map((s) => (
+                <Button
+                  key={s}
+                  size="sm"
+                  role="tab"
+                  aria-selected={season === s}
+                  variant={season === s ? 'primary' : 'secondary'}
+                  onClick={() => setSeason(s)}
+                >
+                  {s}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {list.length === 0 ? (
+            <p className="mt-10 text-center text-stone-500">해당 계절의 사진이 아직 없어요.</p>
+          ) : (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {list.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setSelected(p)}
+                  className="fade-in text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-2xl"
+                >
+                  <Card className="h-full transition group-hover:-translate-y-1 group-hover:shadow-lg">
+                    <Photo src={img(p.seed)} alt={p.name} className="aspect-[4/3]" />
+                    <div className="p-4">
+                      <Badge className={SEASON_COLOR[p.season]}>{p.season}</Badge>
+                      <h3 className="mt-2 font-semibold">{p.name}</h3>
+                      <p className="mt-1 text-sm text-stone-500 line-clamp-2">{p.desc}</p>
+                    </div>
+                  </Card>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.name}>
+            {selected && (
+              <>
+                <Photo src={img(selected.seed, 1200, 800)} alt={selected.name} className="aspect-[3/2]" />
+                <div className="p-6">
+                  <Badge className={SEASON_COLOR[selected.season]}>{selected.season}</Badge>
+                  <h3 className="mt-2 text-2xl font-bold">{selected.name}</h3>
+                  <p className="mt-2 text-stone-600">{selected.desc}</p>
+                  <div className="mt-6 text-right">
+                    <Button variant="secondary" onClick={() => setSelected(null)}>닫기</Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </Modal>
+        </section>
+      );
+    }
+
+    function About() {
+      return (
+        <section id="about" className="bg-emerald-50">
+          <div className="mx-auto max-w-6xl px-4 py-16 grid gap-10 md:grid-cols-2 items-center">
+            <Photo src={img('travel-bag', 900, 700)} alt="여행 준비물 사진" className="aspect-[9/7] rounded-2xl overflow-hidden" />
+            <div>
+              <h2 className="text-3xl font-bold">이 사이트는요</h2>
+              <p className="mt-4 text-stone-600 leading-relaxed">
+                계절마다 가 보고 싶은 풍경을 사진으로 모아 둔 작은 갤러리예요.
+                위쪽 버튼으로 계절을 고르고, 마음에 드는 사진을 눌러 크게 보세요.
+              </p>
+              <ul className="mt-6 space-y-2 text-stone-700">
+                <li>📷 사진 {PLACES.length}장</li>
+                <li>🍃 계절 4가지</li>
+                <li>📱 휴대폰에서도 잘 보여요</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      return (
+        <>
+          <Header />
+          <main>
+            <Hero />
+            <Gallery />
+            <About />
+          </main>
+          <Footer />
+        </>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
