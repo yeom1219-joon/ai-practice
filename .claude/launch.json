@@ -24,6 +24,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["week3/class/dreamloom/server.js"],
       "port": 3003
+    },
+    {
+      "name": "todo-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["week4/todo-app/server.js"],
+      "port": 3004
     }
   ]
 }

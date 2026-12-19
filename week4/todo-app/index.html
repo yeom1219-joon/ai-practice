@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>할 일 목록</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-sky-100 min-h-screen">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useMemo, useEffect } = React;
+
+    // ========================================
+    // 📡 API
+    // ========================================
+    const API_BASE_URL = '/api';
+
+    async function api(endpoint, { method = 'GET', body } = {}) {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || '서버와 통신하지 못했어요.');
+      }
+      return json.data;
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
+        secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50',
+        danger: 'bg-red-500 text-white hover:bg-red-600',
+        ghost: 'text-gray-500 hover:bg-gray-100',
+      };
+      const sizes = { sm: 'px-2.5 py-1 text-sm', md: 'px-4 py-2', lg: 'px-5 py-3 text-lg' };
+      return (
+        <button
+          disabled={disabled}
+          onClick={onClick}
+          className={`rounded-lg font-medium transition disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Input({ value, onChange, placeholder, className = '', ...rest }) {
+      return (
+        <input
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          className={`w-full rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 ${className}`}
+          {...rest}
+        />
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <div className={`bg-white rounded-2xl shadow-lg p-6 ${className}`}>{children}</div>;
+    }
+
+    // ========================================
+    // 🧩 Common Components
+    // ========================================
+    function TodoItem({ todo, onToggle, onDelete }) {
+      return (
+        <li className="flex items-center gap-3 py-3 border-b last:border-b-0 border-gray-100">
+          <input
+            type="checkbox"
+            checked={todo.done}
+            onChange={() => onToggle(todo.id)}
+            className="w-5 h-5 accent-indigo-600 cursor-pointer"
+            aria-label={`${todo.text} 완료 표시`}
+          />
+          <span className={`flex-1 break-all ${todo.done ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+            {todo.text}
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => onDelete(todo.id)} aria-label={`${todo.text} 삭제`}>
+            ✕
+          </Button>
+        </li>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    const FILTERS = [
+      { key: 'all', label: '전체' },
+      { key: 'active', label: '진행 중' },
+      { key: 'done', label: '완료' },
+    ];
+
+    function TodoPage() {
+      // 할 일은 서버(PostgreSQL)에 저장됩니다.
+      const [todos, setTodos] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [saving, setSaving] = useState(false);
+      const [error, setError] = useState('');
+      const [text, setText] = useState('');
+      const [filter, setFilter] = useState('all');
+
+      const run = async (job) => {
+        setError('');
+        try { await job(); }
+        catch (err) { setError(err.message); }
+      };
+
+      useEffect(() => {
+        run(async () => setTodos(await api('/todos'))).finally(() => setLoading(false));
+      }, []);
+
+      const addTodo = (e) => {
+        e.preventDefault();
+        const trimmed = text.trim();
+        if (!trimmed || saving) return;
+        setSaving(true);
+        run(async () => {
+          const created = await api('/todos', { method: 'POST', body: { text: trimmed } });
+          setTodos(prev => [...prev, created]);
+          setText('');
+        }).finally(() => setSaving(false));
+      };
+
+      const toggleTodo = (id) => run(async () => {
+        const target = todos.find(t => t.id === id);
+        const updated = await api(`/todos/${id}`, { method: 'PATCH', body: { done: !target.done } });
+        setTodos(prev => prev.map(t => (t.id === id ? updated : t)));
+      });
+      const deleteTodo = (id) => run(async () => {
+        await api(`/todos/${id}`, { method: 'DELETE' });
+        setTodos(prev => prev.filter(t => t.id !== id));
+      });
+      const clearDone = () => run(async () => {
+        await api('/todos/done', { method: 'DELETE' });
+        setTodos(prev => prev.filter(t => !t.done));
+      });
+
+      const visible = useMemo(() => {
+        if (filter === 'active') return todos.filter(t => !t.done);
+        if (filter === 'done') return todos.filter(t => t.done);
+        return todos;
+      }, [todos, filter]);
+
+      const remaining = todos.filter(t => !t.done).length;
+
+      return (
+        <Card className="w-full max-w-md">
+          <h1 className="text-2xl font-bold text-gray-800 mb-1">📝 할 일 목록</h1>
+          <p className="text-sm text-gray-500 mb-5">남은 할 일 {remaining}개</p>
+
+          <form onSubmit={addTodo} className="flex gap-2 mb-4">
+            <Input
+              value={text}
+              onChange={e => setText(e.target.value)}
+              placeholder="할 일을 입력하세요"
+              aria-label="새 할 일"
+            />
+            <Button type="submit" disabled={!text.trim() || saving} className="shrink-0">
+              {saving ? '저장 중…' : '추가'}
+            </Button>
+          </form>
+
+          {error && (
+            <p role="alert" className="mb-3 rounded-lg bg-red-50 text-red-600 text-sm px-3 py-2">{error}</p>
+          )}
+
+          <div className="flex gap-1 mb-2" role="tablist">
+            {FILTERS.map(f => (
+              <Button
+                key={f.key}
+                size="sm"
+                variant={filter === f.key ? 'primary' : 'ghost'}
+                onClick={() => setFilter(f.key)}
+                role="tab"
+                aria-selected={filter === f.key}
+              >
+                {f.label}
+              </Button>
+            ))}
+          </div>
+
+          {loading ? (
+            <p className="text-center text-gray-400 py-10">불러오는 중…</p>
+          ) : visible.length === 0 ? (
+            <p className="text-center text-gray-400 py-10">할 일이 없어요 🎉</p>
+          ) : (
+            <ul>
+              {visible.map(todo => (
+                <TodoItem key={todo.id} todo={todo} onToggle={toggleTodo} onDelete={deleteTodo} />
+              ))}
+            </ul>
+          )}
+
+          {todos.some(t => t.done) && (
+            <div className="text-right mt-4">
+              <Button variant="secondary" size="sm" onClick={clearDone}>완료한 일 지우기</Button>
+            </div>
+          )}
+        </Card>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      return (
+        <main className="min-h-screen flex items-start sm:items-center justify-center p-4 pt-12 sm:pt-4">
+          <TodoPage />
+        </main>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

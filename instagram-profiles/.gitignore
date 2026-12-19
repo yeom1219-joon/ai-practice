@@ -1,0 +1,3 @@
+# 로그인 쿠키가 들어 있으니 절대 올리지 않기
+profiles/
+node_modules/

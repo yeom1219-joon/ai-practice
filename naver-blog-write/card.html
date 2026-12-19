@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  .card {
+    width: 1200px; height: 800px; position: relative; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #23406b 0%, #12213d 55%, #0a1426 100%);
+    font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #fdf6e3;
+  }
+  .snow { position: absolute; border-radius: 50%; background: #fff; }
+  .moon {
+    position: absolute; right: 150px; top: 90px; width: 110px; height: 110px; border-radius: 50%;
+    background: #fbe7a1; box-shadow: 0 0 60px 20px rgba(251, 231, 161, .35);
+  }
+  .hill { position: absolute; left: -10%; width: 120%; border-radius: 50% 50% 0 0; }
+  .hill.a { bottom: -260px; height: 420px; background: #e9eef6; }
+  .hill.b { bottom: -300px; height: 420px; background: #f7f9fc; left: 20%; }
+  .tree { position: absolute; bottom: 120px; width: 0; height: 0;
+    border-left: 40px solid transparent; border-right: 40px solid transparent; border-bottom: 120px solid #2f6b4f; }
+  .text { position: absolute; left: 0; right: 0; top: 230px; text-align: center; }
+  .year { font-size: 30px; letter-spacing: 14px; color: #fbe7a1; }
+  h1 { margin: 18px 0 10px; font-size: 92px; font-weight: 800; letter-spacing: 4px; }
+  p { margin: 0; font-size: 34px; color: #dfe7f3; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="moon"></div>
+  <div id="snow"></div>
+  <div class="tree" style="left:140px"></div>
+  <div class="tree" style="left:210px; bottom:100px; transform:scale(.7)"></div>
+  <div class="tree" style="right:170px; bottom:110px"></div>
+  <div class="hill a"></div>
+  <div class="hill b"></div>
+  <div class="text">
+    <div class="year">2026 → 2027</div>
+    <h1>올 한 해 고마웠어요</h1>
+    <p>따뜻한 연말 보내시고, 새해 복 많이 받으세요</p>
+  </div>
+</div>
+<script>
+  // 매번 같은 그림이 나오도록 고정된 난수
+  let s = 7;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const box = document.getElementById('snow');
+  for (let i = 0; i < 140; i++) {
+    const d = document.createElement('div');
+    const r = 2 + rnd() * 6;
+    d.className = 'snow';
+    Object.assign(d.style, { left: rnd() * 1200 + 'px', top: rnd() * 800 + 'px',
+      width: r + 'px', height: r + 'px', opacity: .35 + rnd() * .6 });
+    box.appendChild(d);
+  }
+</script>
+</body>
+</html>
