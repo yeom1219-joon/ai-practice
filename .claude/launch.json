@@ -28,7 +28,7 @@
     {
       "name": "todo-app",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["week4/todo-app/server.js"],
+      "runtimeArgs": ["week4/class/todo-app/server.js"],
       "port": 3004
     }
   ]
