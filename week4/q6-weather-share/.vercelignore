@@ -1,0 +1,5 @@
+node_modules
+.env
+.env.*
+원본사진.webp
+make-characters.mjs

@@ -30,6 +30,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["week4/class/todo-app/server.js"],
       "port": 3004
+    },
+    {
+      "name": "weather-share",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["week4/q6-weather-share/server.js"],
+      "port": 3006
     }
   ]
 }
