@@ -188,6 +188,21 @@ function buildUmbrella(curCondition, slots, todayKey, tz) {
   };
 }
 
+const PARKING_COLD = -5; // 이 기온보다 더 내려가면 차를 지하에 세우라고 한다
+
+/** 지금 ~ 앞으로 24시간 중 가장 추운 때를 보고, 영하 5도 아래면 지하주차 안내 (아니면 null) */
+function buildParking(curTemp, slots, todayKey, tz) {
+  const advice = '차는 지상주차장에 두지 말고 지하주차장으로 내리세요.';
+  const next = slots.slice(0, 8); // 3시간 간격 8개 = 24시간
+  const coldest = next.reduce((a, b) => (b.temp < a.temp ? b : a), next[0]);
+  if (coldest && coldest.temp < PARKING_COLD && coldest.temp < curTemp) {
+    const day = localDayKey(coldest.dt, tz) === todayKey ? '오늘' : '내일';
+    return { line: `${day} ${localParts(coldest.dt, tz).h}시쯤 ${Math.round(coldest.temp)}도까지 내려가요. ${advice}` };
+  }
+  if (curTemp < PARKING_COLD) return { line: `지금 ${Math.round(curTemp)}도예요. ${advice}` };
+  return null;
+}
+
 async function buildWeather(city) {
   const [cur, forecast, air, airForecast, todayRange] = await Promise.all([
     fetchCurrent(city),
@@ -333,6 +348,7 @@ async function buildWeather(city) {
     updatedAt: new Date(cur.dt * 1000).toISOString(), // 관측 시각
     current,
     umbrella: buildUmbrella(curCondition, slots, todayKey, tz),
+    parking: buildParking(cur.main.temp, slots, todayKey, tz),
     todayRangeIsPartial: !todayRange, // true 면 최고·최저가 '남은 시간' 기준
     hourly,
     daily,
